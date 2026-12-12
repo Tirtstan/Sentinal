@@ -538,22 +538,22 @@ namespace Sentinal.Editor
                 return key.ToString();
 
             SentinalSettings settings = SentinalSettingsRegistration.Active;
-            key.Append('|').Append(settings != null ? settings.GetInstanceID() : 0);
+            key.Append('|').Append((settings != null ? settings.GetEntityId() : EntityId.None).ToString());
             foreach (SentinalView view in SentinalViewRouter.GetOpenViews())
             {
                 if (view == null)
                     continue;
 
                 SentinalView coveredBy = SentinalViewRouter.GetHiddenBy(view);
-                key.Append('|').Append(view.GetInstanceID()).Append(':').Append(view.Layer.Id);
-                key.Append(':').Append(view.Parent != null ? view.Parent.GetInstanceID() : 0);
+                key.Append('|').Append(view.GetEntityId().ToString()).Append(':').Append(view.Layer.Id);
+                key.Append(':').Append((view.Parent != null ? view.Parent.GetEntityId() : EntityId.None).ToString());
                 key.Append(':').Append(view.IsTab).Append(':').Append(view.IsPlayerView);
-                key.Append(':').Append(view.Owner != null ? view.Owner.GetInstanceID() : 0);
-                key.Append(':').Append(coveredBy != null ? coveredBy.GetInstanceID() : 0);
+                key.Append(':').Append((view.Owner != null ? view.Owner.GetEntityId() : EntityId.None).ToString());
+                key.Append(':').Append((coveredBy != null ? coveredBy.GetEntityId() : EntityId.None).ToString());
             }
 
             foreach (PlayerInput player in PlayerInput.all)
-                key.Append("|p").Append(player.GetInstanceID());
+                key.Append("|p").Append(player.GetEntityId().ToString());
             return key.ToString();
         }
     }

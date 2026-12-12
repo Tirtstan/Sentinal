@@ -249,7 +249,8 @@ namespace Sentinal.Editor
             foreach (Answer answer in summary.Answers)
             {
                 key.Append(answer.Key).Append('\u001f').Append(answer.Text).Append('\u001f');
-                key.Append(answer.Link != null ? answer.Link.GetInstanceID() : 0).Append('\u001f');
+                key.Append((answer.Link != null ? answer.Link.GetEntityId() : EntityId.None).ToString())
+                    .Append('\u001f');
                 key.Append(answer.Note).Append('\u001e');
             }
             key.Append(summary.Note).Append('\u001f').Append(summary.Warning).Append('\u001f');

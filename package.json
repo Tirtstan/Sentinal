@@ -1,9 +1,9 @@
 {
     "name": "com.tirt.sentinal",
-    "version": "6.0.1",
+    "version": "6.1.0",
     "displayName": "Sentinal",
     "description": "Layered menus, dialogs and local-player UI for uGUI and the Input System: focus, Back, action maps and UI authority handled for you.",
-    "unity": "6000.0",
+    "unity": "6000.3",
     "documentationUrl": "README.md",
     "licensesUrl": "LICENSE.md",
     "dependencies": {

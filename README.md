@@ -10,7 +10,7 @@ Back follows the view hierarchy, focus follows the layers, and each local player
 </p>
 
 <p align="center">
-  <img alt="Unity 6.0+" src="https://img.shields.io/badge/Unity-6.0%2B-black?logo=unity">
+  <img alt="Unity 6.3+" src="https://img.shields.io/badge/Unity-6.3%2B-black?logo=unity">
   <img alt="Version 6.0.0" src="https://img.shields.io/badge/version-6.0.0-2f8f83">
   <img alt="Input System" src="https://img.shields.io/badge/Input%20System-required-5b6ee1">
   <a href="LICENSE.md"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-lightgrey"></a>
@@ -34,7 +34,7 @@ Most menu code ends up answering the same questions over and over. What's on top
 
 ## Install
 
-Sentinal needs **Unity 6.0 or later**, the **Input System** and **uGUI**.
+Sentinal needs **Unity 6.3 or later**, the **Input System** and **uGUI**.
 
 In **Window › Package Manager**, click **+ › Install package from git URL** and paste:
 
@@ -42,7 +42,7 @@ In **Window › Package Manager**, click **+ › Install package from git URL** 
 https://github.com/Tirtstan/Sentinal.git
 ```
 
-To pin a version, add a tag: `https://github.com/Tirtstan/Sentinal.git#v6.0.0`.
+To pin a version, add a tag: `https://github.com/Tirtstan/Sentinal.git#v6.1.0`.
 
 ## Quick start
 
