@@ -140,7 +140,7 @@ namespace Sentinal.InputSystem
                     if (map == null)
                     {
                         Report(
-                            $"map:{player.GetInstanceID()}:{scene}",
+                            $"map:{player.GetEntityId()}:{scene}",
                             $"PlayerInput '{player.name}' expected map GUID '{(source != null ? settings.UIActionMap : baseMap).Id}' in its action asset; actual: '{player.actions}' has no matching map.",
                             player
                         );
@@ -169,7 +169,7 @@ namespace Sentinal.InputSystem
                     foreach (ActionMapRef reference in settings.AlwaysOnActionMaps)
                         if (reference.Resolve(player.actions) == null)
                             Report(
-                                $"always:{player.GetInstanceID()}:{reference.Id}",
+                                $"always:{player.GetEntityId()}:{reference.Id}",
                                 $"PlayerInput '{player.name}' expected always-on map GUID '{reference.Id}'; actual: no matching map in '{player.actions}'.",
                                 player
                             );

@@ -18,7 +18,7 @@ namespace Sentinal.Editor
             {
                 SentinalSettings settings = SentinalSettingsRegistration.Active;
                 return settings != null
-                    ? settings.GetInstanceID()
+                    ? settings.GetEntityId()
                         + ":"
                         + string.Join(
                             "|",
