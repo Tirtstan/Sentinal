@@ -44,11 +44,9 @@ namespace Sentinal.Editor.Input
                 bool waiting = ((PromptedTextField)target).IsPromptOpen;
                 state.Set(waiting ? "Prompt open" : "Ready", waiting ? SentinalTone.Open : SentinalTone.Idle);
                 activity.Set(
-                    waiting
-                        ? "Editing this field"
-                        : TextInputGateway.IsShowing
-                            ? "Editing another field"
-                            : "Available"
+                    waiting ? "Editing this field"
+                    : TextInputGateway.IsShowing ? "Editing another field"
+                    : "Available"
                 );
             }
 

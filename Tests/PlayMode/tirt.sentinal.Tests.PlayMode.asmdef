@@ -4,6 +4,7 @@
     "references": [
         "tirt.sentinal",
         "tirt.sentinal.InputSystem",
+        "tirt.sentinal.UIToolkit",
         "Unity.ugui",
         "Unity.InputSystem",
         "Unity.InputSystem.TestFramework"

@@ -98,7 +98,8 @@ namespace Sentinal.Editor
             string viewGuid = AssetDatabase.AssetPathToGUID("Packages/com.tirt.sentinal/Runtime/Core/SentinalView.cs");
             if (string.IsNullOrEmpty(viewGuid))
                 throw new InvalidOperationException("Expected SentinalView.cs script GUID; actual: none.");
-            foreach (string guid in AssetDatabase.FindAssets("t:Prefab"))
+            string[] assetFolders = { "Assets" };
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", assetFolders))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -119,9 +120,12 @@ namespace Sentinal.Editor
             }
 
             string layerPattern = @"(?m)^  layer:\s*\r?\n    id: " + layerId + @"\s*$";
-            foreach (string guid in AssetDatabase.FindAssets("t:Scene"))
+            string overridePattern = @"(?m)^      propertyPath: layer\.id\s*\r?\n      value: " + layerId + @"\s*$";
+            foreach (string guid in AssetDatabase.FindAssets("t:Scene", assetFolders))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!File.Exists(path))
+                    continue;
                 string yaml = File.ReadAllText(path);
                 if (!yaml.StartsWith("%YAML", StringComparison.Ordinal))
                     throw new InvalidOperationException(
@@ -130,6 +134,14 @@ namespace Sentinal.Editor
                 UnityEngine.Object scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(path);
                 foreach (string block in Regex.Split(yaml, @"(?m)^--- "))
                 {
+                    if (block.StartsWith("!u!1001 ", StringComparison.Ordinal) && Regex.IsMatch(block, overridePattern))
+                    {
+                        result.Add(
+                            new Usage($"{path} / PrefabInstance layer override", scene, UsageKind.SceneAssignment)
+                        );
+                        continue;
+                    }
+
                     if (
                         !block.StartsWith("!u!114 ", StringComparison.Ordinal)
                         || !block.Contains("guid: " + viewGuid)

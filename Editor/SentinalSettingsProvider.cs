@@ -64,6 +64,7 @@ namespace Sentinal.Editor
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed class SentinalSettingsProvider : SettingsProvider
     {
         private delegate void RowBuilder(VisualElement row, VisualElement below, SerializedProperty item);

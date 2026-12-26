@@ -91,7 +91,7 @@ namespace Sentinal.Editor
             SentinalEditorUI.Field(fields, serializedObject, "address");
             PropertyField layer = SentinalEditorUI.Field(fields, serializedObject, "layer");
             PropertyField inputDelay = SentinalEditorUI.Field(fields, serializedObject, "inputDelay");
-            SentinalEditorUI.Field(fields, serializedObject, "firstSelected");
+            PropertyField firstSelected = SentinalEditorUI.Field(fields, serializedObject, "firstSelected");
             SentinalEditorUI.Field(fields, serializedObject, "rememberLastSelected");
 
             string summaryKey = null;
@@ -103,10 +103,16 @@ namespace Sentinal.Editor
 
                 bool single = !serializedObject.isEditingMultipleObjects;
                 bool allTopLevel = true;
+                bool allCustomPresentation = true;
                 foreach (Object item in targets)
-                    allTopLevel &= ((SentinalView)item).IsTopLevel;
+                {
+                    var itemView = (SentinalView)item;
+                    allTopLevel &= itemView.IsTopLevel;
+                    allCustomPresentation &= itemView.HasCustomPresentation;
+                }
                 layer.EnableInClassList("sentinal-hidden", !allTopLevel);
                 inputDelay.EnableInClassList("sentinal-hidden", !allTopLevel);
+                firstSelected.EnableInClassList("sentinal-hidden", allCustomPresentation);
 
                 Summary summary = single ? Summarise((SentinalView)target) : Selection(targets.Length);
                 string key = Key(summary);

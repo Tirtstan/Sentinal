@@ -41,7 +41,7 @@ namespace Sentinal.Editor
                     root.Add(
                         new Button(() => SettingsService.OpenProjectSettings("Project/Sentinal"))
                         {
-                            text = "Open Sentinal settings"
+                            text = "Open Sentinal settings",
                         }
                     );
                     return;

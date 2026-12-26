@@ -24,6 +24,7 @@ namespace Sentinal.InputSystem.Components
     /// happens whenever its view regains input, its player changes or authority is handed off) never counts, including
     /// its release and any hold it completes: the button must be pressed again.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public abstract class ViewInputComponent : ViewPlayerComponent
     {
         [Header("Input")]

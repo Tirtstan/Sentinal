@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Sentinal
@@ -7,6 +8,7 @@ namespace Sentinal
     /// Project-wide Sentinal settings, edited in Project Settings › Sentinal. The asset is registered in
     /// Preloaded Assets so builds load it at startup; the editor registers it on load.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public sealed class SentinalSettings : ScriptableObject
     {
         public const string DefaultAssetPath = "Assets/Settings/Sentinal Settings.asset";
@@ -58,6 +60,9 @@ namespace Sentinal
 
         private static bool reportedMissing;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetDiagnostics() => reportedMissing = false;
+
         public IReadOnlyList<ViewLayer> GlobalLayers => globalLayers;
 
         public IReadOnlyList<ViewLayer> PlayerLayers => playerLayers;
@@ -66,7 +71,13 @@ namespace Sentinal
 
         public ActionMapRef UIActionMap => uiActionMap;
 
-        public bool IsPlayerLayer(ViewLayerRef reference) => playerLayers.Exists(layer => layer.Id == reference.Id);
+        public bool IsPlayerLayer(ViewLayerRef reference)
+        {
+            for (int i = 0; i < playerLayers.Count; i++)
+                if (playerLayers[i].Id == reference.Id)
+                    return true;
+            return false;
+        }
 
         public bool TryGetBaseMap(string scenePath, out ActionMapRef map)
         {
@@ -88,7 +99,7 @@ namespace Sentinal
             reportedMissing = false;
         }
 
-        /// <summary>Finds a global layer and its stacking order (higher is on top).</summary>
+        /// <summary>Finds a global or player layer and its stacking order (higher is on top).</summary>
         public bool TryGetLayer(ViewLayerRef layerRef, out ViewLayer layer, out int order)
         {
             for (int i = 0; i < globalLayers.Count; i++)
