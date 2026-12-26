@@ -196,7 +196,13 @@ namespace Sentinal.Editor
         public static string Holder(SentinalView view)
         {
             Transform parent = view.transform.parent;
-            if (!view.IsTopLevel || parent == null || parent.TryGetComponent(out Canvas _))
+            if (
+                !view.IsTopLevel
+                || parent == null
+                || parent.TryGetComponent(out Canvas _)
+                || parent.TryGetComponent(out PanelRenderer _)
+                || parent.TryGetComponent(out UIDocument _)
+            )
                 return null;
             return parent.name;
         }
@@ -233,9 +239,12 @@ namespace Sentinal.Editor
                 return $"Covered by {Name(hider)}";
 
             string text = view.State.ToString();
-            if (view.State is ViewState.Opening or ViewState.Closing && view.TryGetComponent(out CanvasGroupFade fade))
+            if (
+                view.State is ViewState.Opening or ViewState.Closing
+                && view.TryGetComponent(out ViewTransition transition)
+            )
             {
-                float progress = view.State == ViewState.Opening ? fade.Progress : 1f - fade.Progress;
+                float progress = view.State == ViewState.Opening ? transition.Progress : 1f - transition.Progress;
                 text += $" {Mathf.RoundToInt(progress * 100f)}%";
             }
             return text;

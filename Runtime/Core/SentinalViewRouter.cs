@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -13,6 +14,7 @@ namespace Sentinal
     /// rules (Project Settings › Sentinal); nested views belong to their window. Focus goes to the newest shown
     /// window on the highest layer, then down through its newest open nested views.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class SentinalViewRouter
     {
         /// <summary>Reports a change of the focused view (previous, current). Refresh can report the same view twice.</summary>
@@ -50,10 +52,11 @@ namespace Sentinal
 
         public static void SetAuthorityPlayer(PlayerInput player)
         {
-            if (AuthorityPlayer == player)
+            PlayerInput normalized = player != null ? player : null;
+            if (ReferenceEquals(AuthorityPlayer, normalized))
                 return;
 
-            AuthorityPlayer = player;
+            AuthorityPlayer = normalized;
             Refresh();
         }
 
@@ -62,7 +65,7 @@ namespace Sentinal
 
         public static bool HasPlayerView(PlayerInput player) => GetPlayerView(player) != null;
 
-        public static bool IsSuspended(SentinalView view) => view.IsPlayerView && GlobalUIOpen();
+        public static bool IsSuspended(SentinalView view) => view != null && view.IsPlayerView && GlobalUIOpen();
 
         /// <summary>The four Back-routing rules. Suspended non-authority menus receive no Back.</summary>
         public static SentinalView GetBackView(PlayerInput player)
@@ -123,13 +126,19 @@ namespace Sentinal
         }
 
         /// <summary>True when opening <paramref name="view"/> would focus it: its window's layer is at or above the focused window's.</summary>
-        public static bool WouldTakeFocus(SentinalView view)
+        public static bool WouldTakeFocus(SentinalView view) => WouldTakeFocus(view, view != null ? view.Owner : null);
+
+        /// <summary>
+        /// True when opening <paramref name="view"/> for <paramref name="owner"/> would focus it on that player's
+        /// stack (for Player layers) or the global stack (for Global layers).
+        /// </summary>
+        public static bool WouldTakeFocus(SentinalView view, PlayerInput owner)
         {
             if (view == null)
                 return false;
 
             SentinalView window = view.Window;
-            SentinalView focusedWindow = view.IsPlayerView ? GetPlayerView(view.Owner) : currentWindow;
+            SentinalView focusedWindow = view.IsPlayerView ? GetPlayerView(owner) : currentWindow;
             if (focusedWindow != null)
                 focusedWindow = focusedWindow.Window;
             if (focusedWindow == null || focusedWindow == window)
@@ -201,10 +210,42 @@ namespace Sentinal
             }
             if (owner == null)
                 return Open(view);
-            if (view.Owner != owner && !CanOpen(view.Window.Layer, owner))
+
+            SentinalView window = view.Window;
+            bool transferringShownOwner = window.IsShown && window.Owner != owner;
+            if (window.Owner != owner && !CanOpen(window.Layer, owner))
                 return false;
-            view.Window.SetOwner(owner);
-            return OpenCore(view, ownerBound: true);
+
+            BeginBatch();
+            try
+            {
+                if (transferringShownOwner)
+                    RestoreViewsHiddenBy(window);
+
+                window.SetOwner(owner);
+
+                if (transferringShownOwner)
+                {
+                    if (TryGetLayer(window, out ViewLayer layer, out int order))
+                    {
+                        if (!ApplyLayerRule(window, layer))
+                            return false;
+                        window.ApplySortOrder(order);
+                    }
+
+                    MoveToNewest(window);
+                    if (view != window)
+                        MoveToNewest(view);
+                    focusDirty = true;
+                    return true;
+                }
+
+                return OpenCore(view, ownerBound: true);
+            }
+            finally
+            {
+                EndBatch();
+            }
         }
 
         public static bool Open(SentinalView view) => OpenCore(view, ownerBound: false);
@@ -242,7 +283,8 @@ namespace Sentinal
                 return true;
 
             ViewLayer layer = null;
-            if (view.IsTopLevel && !TryGetLayer(view, out layer, out _))
+            int layerOrder = -1;
+            if (view.IsTopLevel && !TryGetLayer(view, out layer, out layerOrder))
             {
                 view.EnsureInactive();
                 return false;
@@ -256,6 +298,9 @@ namespace Sentinal
                     view.EnsureInactive();
                     return false;
                 }
+
+                if (layer != null)
+                    view.ApplySortOrder(layerOrder);
 
                 if (view.State == ViewState.Hidden)
                 {
@@ -365,6 +410,12 @@ namespace Sentinal
         {
             for (SentinalView view = focused; view != null; view = view.Parent)
             {
+                if (
+                    view.ResolvePresentation() is ISentinalViewPresentation presentation
+                    && presentation.TryCancelEditing()
+                )
+                    return true;
+
                 foreach (IBackHandler handler in view.GetComponents<IBackHandler>())
                     if ((handler is not Behaviour behaviour || behaviour.isActiveAndEnabled) && handler.TryHandleBack())
                         return true;
@@ -405,6 +456,9 @@ namespace Sentinal
         {
             for (SentinalView view = focused; view != null; view = view.Parent)
             {
+                if (view.ResolvePresentation() is ISentinalViewPresentation presentation && presentation.HasActiveEdit)
+                    return new BackPreview(BackOutcome.Handler, view);
+
                 foreach (IBackHandler handler in view.GetComponents<IBackHandler>())
                     if (handler is not Behaviour behaviour || behaviour.isActiveAndEnabled)
                         return new BackPreview(BackOutcome.Handler, view);
@@ -436,6 +490,33 @@ namespace Sentinal
         public static bool TrySelectCurrentView()
         {
             if (currentView == null)
+                return false;
+
+            currentView.Select();
+            return true;
+        }
+
+        /// <summary>True when the focused view currently has an active selected/focused UI element.</summary>
+        public static bool HasCurrentSelection()
+        {
+            if (currentView == null)
+                return false;
+
+            ISentinalViewPresentation host = currentView.ResolvePresentation();
+            if (host != null)
+                return host.HasFocusedElement;
+
+            UnityEngine.EventSystems.EventSystem eventSystem = UnityEngine.EventSystems.EventSystem.current;
+            return eventSystem != null && eventSystem.currentSelectedGameObject != null;
+        }
+
+        /// <summary>
+        /// Restores selection on the focused view when nothing is currently focused (for example after a background
+        /// mouse click followed by keyboard/gamepad navigation input).
+        /// </summary>
+        public static bool TryRecoverSelection()
+        {
+            if (currentView == null || currentView.SelectNothing || HasCurrentSelection())
                 return false;
 
             currentView.Select();

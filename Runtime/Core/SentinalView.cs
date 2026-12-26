@@ -30,7 +30,7 @@ namespace Sentinal
     {
         [Header("Identity")]
         [SerializeField]
-        [CreateAssetButton("Assets/Resources/Sentinal View Addresses", "Address")]
+        [CreateAssetButton("Assets/Settings/Sentinal View Addresses", "Address")]
         [Tooltip("Optional address for finding this view from other prefabs via ViewAddressRegistry.")]
         private ViewAddress address;
 
@@ -77,6 +77,9 @@ namespace Sentinal
         private bool reportedDirectToggle;
         private GameObject lastSelected;
         private ViewTransition transition;
+        private bool transitionResolved;
+        private ISentinalViewPresentation presentation;
+        private bool presentationResolved;
         private CancellationTokenSource transitionCancellation;
         private PlayerInput owner;
         private PlayerInput inputPlayer;
@@ -140,12 +143,13 @@ namespace Sentinal
         public void RefreshInputState()
         {
             PlayerInput nextPlayer = InputPlayer;
+            ViewTransition activeTransition = ResolveTransition();
             bool available =
                 IsShown
                 && IsActive
                 && !SentinalViewRouter.IsSuspended(this)
                 && SentinalViewRouter.IsFocusWithin(this)
-                && (transition == null || !transition.InputWaitsForTransition || state == ViewState.Open);
+                && (activeTransition == null || !activeTransition.InputWaitsForTransition || state == ViewState.Open);
             if (available == hadInput && inputPlayer == nextPlayer)
                 return;
             hadInput = available;
@@ -174,10 +178,31 @@ namespace Sentinal
         /// <summary>Opening or open: on screen and able to take focus.</summary>
         public bool IsShown => state is ViewState.Opening or ViewState.Open;
 
-        public bool IsActive => gameObject.activeInHierarchy;
+        public bool IsActive
+        {
+            get
+            {
+                ISentinalViewPresentation host = ResolvePresentation();
+                return host != null ? host.IsPresentationActive : gameObject.activeInHierarchy;
+            }
+        }
+
+        /// <summary>True when a presentation adapter reports active text input inside this view.</summary>
+        public bool IsEditingText
+        {
+            get
+            {
+                ISentinalViewPresentation host = ResolvePresentation();
+                return host != null && host.IsEditingText();
+            }
+        }
+
+        /// <summary>True when this view delegates visibility and focus to a sibling presentation adapter.</summary>
+        public bool HasCustomPresentation => ResolvePresentation() != null;
 
         /// <summary>True when closing now would play an out-animation (nested views stay visible inside it).</summary>
-        internal bool WillAnimateClose => state != ViewState.Hidden && transition != null && isActiveAndEnabled;
+        internal bool WillAnimateClose =>
+            state != ViewState.Hidden && ResolveTransition() != null && isActiveAndEnabled;
 
         /// <summary>The nearest parent view in the hierarchy, or null for a top-level view.</summary>
         public SentinalView Parent
@@ -230,12 +255,12 @@ namespace Sentinal
                 if (address == value)
                     return;
 
-                if (isActiveAndEnabled && address != null)
+                if (address != null)
                     ViewAddressRegistry.Unregister(address, this);
 
                 address = value;
 
-                if (isActiveAndEnabled && address != null)
+                if (address != null)
                     ViewAddressRegistry.Register(address, this);
             }
         }
@@ -342,6 +367,14 @@ namespace Sentinal
         {
             if (IsPlayerView)
                 return;
+
+            ISentinalViewPresentation host = ResolvePresentation();
+            if (host != null)
+            {
+                host.ApplyFocus(rememberLastSelected, selectNothing);
+                return;
+            }
+
             EventSystem eventSystem = EventSystem.current;
             if (eventSystem == null)
                 return;
@@ -365,12 +398,28 @@ namespace Sentinal
         {
             if (IsPlayerView)
                 return;
+
+            ISentinalViewPresentation host = ResolvePresentation();
+            if (host != null)
+            {
+                if (rememberLastSelected)
+                    host.SaveFocus();
+                return;
+            }
+
             if (!rememberLastSelected || EventSystem.current == null)
                 return;
 
             GameObject selected = EventSystem.current.currentSelectedGameObject;
             if (selected != null && selected.transform.IsChildOf(transform))
                 lastSelected = selected;
+        }
+
+        internal void ApplySortOrder(int layerOrder)
+        {
+            ISentinalViewPresentation host = ResolvePresentation();
+            if (host != null)
+                host.SetSortOrder(layerOrder);
         }
 
         internal void MarkSeen() => seen = true;
@@ -387,17 +436,18 @@ namespace Sentinal
 
             SetActiveFromSentinal(true);
 
-            if (transition == null || !isActiveAndEnabled)
+            ViewTransition activeTransition = ResolveTransition();
+            if (activeTransition == null || !isActiveAndEnabled)
             {
-                if (transition != null)
-                    transition.Snap(true);
+                if (activeTransition != null)
+                    activeTransition.Snap(true);
 
                 FinishOpen();
                 return;
             }
 
             if (wasClosed)
-                transition.Snap(false);
+                activeTransition.Snap(false);
 
             RunTransition(show: true, FinishOpen);
         }
@@ -407,14 +457,17 @@ namespace Sentinal
             CancelTransition();
             CancelOpenWaiters();
 
-            if (state == ViewState.Hidden || transition == null || !isActiveAndEnabled)
+            ViewTransition activeTransition = ResolveTransition();
+            if (state == ViewState.Hidden || activeTransition == null || !isActiveAndEnabled)
             {
                 state = ViewState.Closing;
+                RefreshInputState();
                 FinishClose();
                 return;
             }
 
             state = ViewState.Closing;
+            RefreshInputState();
             RunTransition(show: false, FinishClose);
         }
 
@@ -424,6 +477,7 @@ namespace Sentinal
             CancelTransition();
             CancelOpenWaiters();
             state = ViewState.Closed;
+            RefreshInputState();
             if (!parentAnimating)
                 SetActiveFromSentinal(false);
 
@@ -435,8 +489,10 @@ namespace Sentinal
             CancelTransition();
             CompleteOpenWaiters();
             state = ViewState.Hidden;
+            RefreshInputState();
 
-            if (transition != null && transition.AnimateWhenHidden && isActiveAndEnabled)
+            ViewTransition activeTransition = ResolveTransition();
+            if (activeTransition != null && activeTransition.AnimateWhenHidden && isActiveAndEnabled)
                 RunTransition(show: false, () => SetActiveFromSentinal(false));
             else
                 SetActiveFromSentinal(false);
@@ -447,19 +503,26 @@ namespace Sentinal
             CancelTransition();
             state = ViewState.Open;
             SetActiveFromSentinal(true);
-            if (transition == null)
+            ViewTransition activeTransition = ResolveTransition();
+            if (activeTransition == null)
                 return;
 
-            if (transition.AnimateWhenHidden && isActiveAndEnabled)
+            if (activeTransition.AnimateWhenHidden && isActiveAndEnabled)
                 RunTransition(show: true, null);
             else
-                transition.Snap(true);
+                activeTransition.Snap(true);
         }
 
-        /// <summary>Switches off a closed view whose GameObject is still on (e.g. authored active).</summary>
+        /// <summary>Switches off a closed view whose GameObject or presentation is still shown (e.g. authored active).</summary>
         internal void EnsureInactive()
         {
-            if (state == ViewState.Closed && gameObject.activeSelf)
+            if (state != ViewState.Closed)
+                return;
+
+            ISentinalViewPresentation host = ResolvePresentation();
+            if (host != null)
+                SetActiveFromSentinal(false);
+            else if (gameObject.activeSelf)
                 SetActiveFromSentinal(false);
         }
 
@@ -499,15 +562,36 @@ namespace Sentinal
 
         private async void RunTransition(bool show, Action onFinished)
         {
-            transitionCancellation = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
-            CancellationToken token = transitionCancellation.Token;
+            ViewTransition activeTransition = ResolveTransition();
+            if (activeTransition == null)
+            {
+                onFinished?.Invoke();
+                return;
+            }
+
+            var cts = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
+            transitionCancellation = cts;
+            CancellationToken token = cts.Token;
             try
             {
-                await transition.PlayAsync(show, token);
+                await activeTransition.PlayAsync(show, token);
             }
             catch (OperationCanceledException)
             {
                 return;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex, this);
+                return;
+            }
+            finally
+            {
+                if (transitionCancellation == cts)
+                {
+                    transitionCancellation = null;
+                    cts.Dispose();
+                }
             }
 
             if (!token.IsCancellationRequested)
@@ -516,12 +600,13 @@ namespace Sentinal
 
         private void CancelTransition()
         {
-            if (transitionCancellation == null)
+            CancellationTokenSource cts = transitionCancellation;
+            if (cts == null)
                 return;
 
-            transitionCancellation.Cancel();
-            transitionCancellation.Dispose();
             transitionCancellation = null;
+            cts.Cancel();
+            cts.Dispose();
         }
 
         private void CompleteOpenWaiters()
@@ -550,6 +635,26 @@ namespace Sentinal
 
         private void SetActiveFromSentinal(bool active)
         {
+            ISentinalViewPresentation host = ResolvePresentation();
+            if (host != null)
+            {
+                if (active && !gameObject.activeSelf)
+                {
+                    changingActivation = true;
+                    try
+                    {
+                        gameObject.SetActive(true);
+                    }
+                    finally
+                    {
+                        changingActivation = false;
+                    }
+                }
+
+                host.SetVisible(active);
+                return;
+            }
+
             if (gameObject.activeSelf == active)
                 return;
 
@@ -564,7 +669,35 @@ namespace Sentinal
             }
         }
 
-        private void Awake() => TryGetComponent(out transition);
+        private ViewTransition ResolveTransition()
+        {
+            if (!transitionResolved || transition == null)
+            {
+                TryGetComponent(out transition);
+                transitionResolved = true;
+            }
+
+            return transition;
+        }
+
+        internal ISentinalViewPresentation ResolvePresentation()
+        {
+            if (!presentationResolved || (presentation is UnityEngine.Object obj && obj == null))
+            {
+                TryGetComponent(out presentation);
+                presentationResolved = true;
+            }
+
+            return presentation;
+        }
+
+        private void Awake()
+        {
+            ResolveTransition();
+            ResolvePresentation();
+            if (address != null)
+                ViewAddressRegistry.Register(address, this);
+        }
 
         private void OnEnable()
         {
@@ -581,6 +714,11 @@ namespace Sentinal
                 return;
             }
 
+            // Views using a presentation host (such as UIToolkitViewHost in DisplayStyle mode) keep their
+            // GameObject active while closed and control visibility via the presentation adapter instead.
+            if (ResolvePresentation() != null)
+                return;
+
             if (seen)
                 ReportDirectToggle("switched on");
 
@@ -591,9 +729,6 @@ namespace Sentinal
 
         private void OnDisable()
         {
-            if (address != null)
-                ViewAddressRegistry.Unregister(address, this);
-
             if (changingActivation || isQuitting)
                 return;
 
@@ -626,10 +761,15 @@ namespace Sentinal
 
         private void OnDestroy()
         {
+            if (address != null)
+                ViewAddressRegistry.Unregister(address, this);
+
             CancelTransition();
+            CancelOpenWaiters();
             if (IsOpen || state == ViewState.Closing)
             {
                 state = ViewState.Closed;
+                RefreshInputState();
                 NotifyClosed();
             }
 

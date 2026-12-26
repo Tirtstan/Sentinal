@@ -36,11 +36,10 @@ namespace Sentinal.Editor
 
                 var component = (ViewPlayerComponent)target;
                 SentinalView view = component.ParentView;
-                string source = component.HasExplicitPlayer
-                    ? "pinned player"
-                    : view != null
-                        ? "view's player"
-                        : "UI authority";
+                string source =
+                    component.HasExplicitPlayer ? "pinned player"
+                    : view != null ? "view's player"
+                    : "UI authority";
                 owner.Set(view != null ? null : "Outside views", target: view);
                 player.Set(Application.isPlaying ? SentinalEditorUI.PlayerName(component.Player) : source);
                 player.tooltip = $"Player source: {source}";
@@ -48,11 +47,9 @@ namespace Sentinal.Editor
                 if (component is ViewInputComponent input)
                 {
                     string rule =
-                        view == null
-                            ? "While enabled"
-                            : input.ActiveWhen == ActiveWhen.ViewOpen
-                                ? "While open"
-                                : "While focused";
+                        view == null ? "While enabled"
+                        : input.ActiveWhen == ActiveWhen.ViewOpen ? "While open"
+                        : "While focused";
                     state.Set(
                         Application.isPlaying
                             ? input.IsInputActive

@@ -24,25 +24,36 @@ namespace Sentinal
         private float hiddenScale = 0.96f;
 
         private float progress = 1f;
+        private Vector3 baseScale = Vector3.one;
+        private bool baseScaleCaptured;
 
         /// <summary>Current fade position, from fully hidden (0) to fully shown (1).</summary>
-        public float Progress => progress;
+        public override float Progress => progress;
 
         public override async Awaitable PlayAsync(bool show, CancellationToken token)
         {
+            if (canvasGroup == null)
+                return;
+
+            CaptureBaseScale();
             float target = show ? 1f : 0f;
+            float stepDuration = Mathf.Max(0.0001f, duration);
             canvasGroup.blocksRaycasts = show;
 
             while (!Mathf.Approximately(progress, target))
             {
                 await Awaitable.NextFrameAsync(token);
-                progress = Mathf.MoveTowards(progress, target, Time.unscaledDeltaTime / duration);
+                progress = Mathf.MoveTowards(progress, target, Time.unscaledDeltaTime / stepDuration);
                 Apply();
             }
         }
 
         public override void Snap(bool show)
         {
+            if (canvasGroup == null)
+                return;
+
+            CaptureBaseScale();
             progress = show ? 1f : 0f;
             canvasGroup.blocksRaycasts = show;
             Apply();
@@ -52,11 +63,22 @@ namespace Sentinal
         {
             float eased = Mathf.SmoothStep(0f, 1f, progress);
             canvasGroup.alpha = eased;
-            transform.localScale = Vector3.one * Mathf.Lerp(hiddenScale, 1f, eased);
+            if (!Mathf.Approximately(hiddenScale, 1f))
+                transform.localScale = baseScale * Mathf.Lerp(hiddenScale, 1f, eased);
+        }
+
+        private void CaptureBaseScale()
+        {
+            if (baseScaleCaptured)
+                return;
+
+            baseScale = transform.localScale;
+            baseScaleCaptured = true;
         }
 
         private void Awake()
         {
+            CaptureBaseScale();
             if (canvasGroup == null)
                 Debug.LogError(
                     $"{name} expected {nameof(canvasGroup)} assigned on {nameof(CanvasGroupFade)}; actual: none.",

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 #if SENTINAL_ADDRESSABLES
 using UnityEngine.ResourceManagement.AsyncOperations;
@@ -14,6 +15,7 @@ namespace Sentinal
     /// Views self-register on enable and unregister on disable.
     /// Use <see cref="Resolve"/> to find or instantiate a view by its address.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class ViewAddressRegistry
     {
         private static readonly Dictionary<ViewAddress, SentinalView> registry = new();

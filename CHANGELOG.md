@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.0.0] - 2026-12-26
+
+### Added
+
+- **Unity 6.7+ UI Toolkit backend** (`Sentinal.UIToolkit` runtime assembly) built on `PanelRenderer` and `VersionedUIReloadCallback`:
+  - `UIToolkitViewHost` with `DisplayStyle` / `DocumentEnable` visibility modes, shared-panel sub-views, `sortingOrder` sync, `PanelEventHandler` `EventSystem` selection routing, background-view focus suppression, focus memory and navigate-to-recover, modal focus trapping, and submit-to-edit `TextField` confirm/discard handling (enabled by default).
+  - `VisualElementTransition` for unscaled-time opacity/scale/translate animations (`UsageHints.DynamicTransform | DynamicColor`).
+  - `UIToolkitTabbedView` (non-focusable tab buttons by default with `PreviousTab`/`NextTab` shortcuts), `UIToolkitActionShortcut`, and `UIToolkitViewLink`.
+  - `[UxmlElement]` `SpinnerElement` supporting `Horizontal`, `Vertical`, and `Both` orientations, wrapping by default, numeric ranges, and optional `RequireSubmitToEdit`.
+  - Native `Unity.Properties` MVVM helpers: `BindableViewModel`, `UIToolkitViewPresenter<TViewModel>`, `OptionList<T>`, `ClickCommandBinding`, `UssClassBinding`, `VisualElementActivationHandle`, and `VisualElementReferenceTracker`.
+- `ISentinalViewPresentation` interface and virtual `ViewTransition.Progress` to decouple core view presentation and transitions from uGUI.
+
+### Changed
+
+- Sentinal now targets Unity 6.7 or later (`"unity": "6000.7"`).
+- Default `ViewAddress` folder moved outside `Resources/`.
+- Added `[NoAutoStaticsCleanup]` attributes for Unity 6.7 lifecycle analyzer compliance (`UAL0010`/`UAL0013`).
+
+### Fixed
+
+- Reopening a closed view for the same player now restarts `InputDelay` and blocks held presses.
+- `SentinalView.OpenAsync` cancels cleanly on destroy and eliminates a synchronous `CancellationTokenSource` disposal race during mid-flight transition reversals.
+- Fixed Player-layer owner transfer, `WouldTakeFocus(view, player)`, `SetAuthorityPlayer` destroyed-object handling, `CanvasGroupFade` scale/duration guards, `ViewAddressRegistry` retention for closed scene views, and `SentinalLayerUsage` virtual package scene/prefab override handling.
+
 ## [6.1.0] - 2026-12-12
 
 ### Changed

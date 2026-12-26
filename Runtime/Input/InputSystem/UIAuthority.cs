@@ -23,6 +23,7 @@ namespace Sentinal.InputSystem
     /// identity and notifies consumers. No replacement instance or player is auto-created.
     /// </summary>
     [AddComponentMenu("Sentinal/UI Authority"), DisallowMultipleComponent]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class UIAuthority : MonoBehaviour
     {
         private const string KeyboardAuthorityGroup = "Keyboard";
@@ -84,11 +85,9 @@ namespace Sentinal.InputSystem
         }
 
         public string CurrentReason =>
-            mode == UIAuthorityMode.PrimaryPlayer
-                ? "primary player policy"
-                : mostRecent != null
-                    ? recentReason
-                    : "primary player fallback";
+            mode == UIAuthorityMode.PrimaryPlayer ? "primary player policy"
+            : mostRecent != null ? recentReason
+            : "primary player fallback";
 
         /// <summary>
         /// Allows only always-on actions while a player controls an unsuspended player view.
@@ -103,8 +102,9 @@ namespace Sentinal.InputSystem
         private int primaryPlayerIndex;
         private string recentReason = "primary player fallback";
         private readonly Dictionary<PlayerInput, Action<InputAction.CallbackContext>> playerActionHandlers = new();
-        private readonly Dictionary<string, PlayerInput> authorityPlayersByDeviceClass =
-            new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, PlayerInput> authorityPlayersByDeviceClass = new(
+            StringComparer.OrdinalIgnoreCase
+        );
         private readonly List<PlayerInput> removedPlayers = new();
 
         private void OnEnable() => Initialize();
@@ -325,9 +325,8 @@ namespace Sentinal.InputSystem
 
         private bool IsPrimaryEligible(PlayerInput player) =>
             player != null
-            && !Array.Exists(
-                primaryExcludedSchemes,
-                scheme => string.Equals(scheme, player.currentControlScheme, StringComparison.OrdinalIgnoreCase)
+            && !Array.Exists(primaryExcludedSchemes, scheme =>
+                string.Equals(scheme, player.currentControlScheme, StringComparison.OrdinalIgnoreCase)
             );
 
         /// <summary>Records the explicit main-menu choice, then resolves the session policy and publishes immediately.</summary>
@@ -635,9 +634,8 @@ namespace Sentinal.InputSystem
             if (string.IsNullOrEmpty(controlScheme))
                 return false;
 
-            return Array.Exists(
-                authorityExcludedSchemes,
-                x => string.Equals(x, controlScheme, StringComparison.OrdinalIgnoreCase)
+            return Array.Exists(authorityExcludedSchemes, x =>
+                string.Equals(x, controlScheme, StringComparison.OrdinalIgnoreCase)
             );
         }
 

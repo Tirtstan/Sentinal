@@ -23,6 +23,7 @@ namespace Sentinal.InputSystem.Components
     /// (Escape: back out of menus, otherwise open Pause).
     /// </summary>
     [AddComponentMenu("Sentinal/Open View On Action")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class OpenViewOnAction : ViewInputComponent
     {
         [Header("Action")]
@@ -140,7 +141,7 @@ namespace Sentinal.InputSystem.Components
 
         private void OnPerformed(InputAction.CallbackContext context)
         {
-            if (!CanProcessInput(context))
+            if (view == null || !CanProcessInput(context))
                 return;
 
             if (IsBackPending())
@@ -159,7 +160,7 @@ namespace Sentinal.InputSystem.Components
 
         private bool TryOpen()
         {
-            if (view.IsOpen || !SentinalViewRouter.WouldTakeFocus(view))
+            if (view == null || view.IsOpen || !SentinalViewRouter.WouldTakeFocus(view, Player))
                 return false;
 
             if (onlyWhenNoMenuOpen && SentinalViewRouter.GlobalUIOpen())

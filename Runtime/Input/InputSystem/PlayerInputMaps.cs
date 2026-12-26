@@ -14,6 +14,7 @@ namespace Sentinal.InputSystem
     /// The sole writer of retained players' maps and the scene UI module's actions. Recomputes from live
     /// layers and scene policy; never restores a snapshot. View changes batch until the pre-input pass.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class PlayerInputMaps
     {
         public static event Action<PlayerInput, InputActionMap, InputActionMap> BeforeApply;

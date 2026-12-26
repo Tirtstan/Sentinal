@@ -30,6 +30,12 @@ namespace Sentinal.InputSystem
         private InputActionSelector focusAction = new("UI/Focus");
 
         [SerializeField]
+        [Tooltip(
+            "Navigation action used to restore focus to the current view's last/expected element when nothing is focused."
+        )]
+        private InputActionSelector navigateAction = new("UI/Navigate");
+
+        [SerializeField]
         private bool cancelActionOnRelease;
 
         private sealed class Binding
@@ -38,11 +44,13 @@ namespace Sentinal.InputSystem
             public InputAction Cancel;
             public InputAction AlwaysOnBack;
             public InputAction Focus;
+            public InputAction Navigate;
             public System.Action<InputAction.CallbackContext> CancelPressed;
             public System.Action<InputAction.CallbackContext> CancelReleased;
             public System.Action<InputAction.CallbackContext> BackPressed;
             public System.Action<InputAction.CallbackContext> BackReleased;
             public System.Action<InputAction.CallbackContext> Focused;
+            public System.Action<InputAction.CallbackContext> Navigated;
             public bool PressAccepted;
             public bool PressIsAlwaysOn;
             public bool Pending;
@@ -62,6 +70,7 @@ namespace Sentinal.InputSystem
         }
 
         private readonly Dictionary<PlayerInput, Binding> bindings = new();
+        private bool recoveryRequested;
 
         private void OnEnable()
         {
@@ -69,10 +78,20 @@ namespace Sentinal.InputSystem
             RefreshPlayers();
         }
 
+        private void LateUpdate()
+        {
+            if (!recoveryRequested)
+                return;
+
+            recoveryRequested = false;
+            SentinalViewRouter.TryRecoverSelection();
+        }
+
         private void OnDisable()
         {
             UnityEngine.InputSystem.InputSystem.onBeforeUpdate -= RefreshPlayers;
             StopAllCoroutines();
+            recoveryRequested = false;
             foreach (Binding binding in bindings.Values.ToArray())
                 Unbind(binding);
             bindings.Clear();
@@ -96,6 +115,7 @@ namespace Sentinal.InputSystem
                     Cancel = cancelAction.FindAction(player.actions),
                     AlwaysOnBack = alwaysOnBackAction.FindAction(player.actions),
                     Focus = focusAction.FindAction(player.actions),
+                    Navigate = navigateAction.FindAction(player.actions),
                 };
                 binding.CancelPressed = context =>
                 {
@@ -114,6 +134,11 @@ namespace Sentinal.InputSystem
                     if (binding.Player == UIAuthority.Current)
                         SentinalViewRouter.TrySelectCurrentView();
                 };
+                binding.Navigated = context =>
+                {
+                    if (binding.Player == UIAuthority.Current && !SentinalViewRouter.HasCurrentSelection())
+                        recoveryRequested = true;
+                };
                 if (binding.Cancel != null)
                 {
                     binding.Cancel.performed += binding.CancelPressed;
@@ -126,6 +151,8 @@ namespace Sentinal.InputSystem
                 }
                 if (binding.Focus != null)
                     binding.Focus.performed += binding.Focused;
+                if (binding.Navigate != null)
+                    binding.Navigate.performed += binding.Navigated;
                 bindings.Add(player, binding);
             }
         }
@@ -191,6 +218,8 @@ namespace Sentinal.InputSystem
             }
             if (binding.Focus != null)
                 binding.Focus.performed -= binding.Focused;
+            if (binding.Navigate != null)
+                binding.Navigate.performed -= binding.Navigated;
         }
     }
 }

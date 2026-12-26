@@ -26,6 +26,9 @@ namespace Sentinal
 
         public bool AnimateWhenHidden => animateWhenHidden;
 
+        /// <summary>Current normalized transition position from hidden (0) to shown (1).</summary>
+        public virtual float Progress => 1f;
+
         /// <summary>
         /// Animates towards shown (<paramref name="show"/> true) or hidden from the current visual state.
         /// Stops where it is when <paramref name="token"/> is cancelled.
