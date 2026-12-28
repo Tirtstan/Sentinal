@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.0.1] - 2026-12-28
+
+### Added
+
+- **UI Toolkit Showcase sample (`com.tirt.sentinal.uitoolkit/Samples~/UI Toolkit Showcase`):** Self-contained Unity 6.7 `PanelRenderer` scene demonstrating per-layer `PanelSettings` focus isolation, `UIToolkitViewHost`, `VisualElementTransition`, `EditGatedTextField`, and `SpinnerElement`.
+
+### Fixed
+
+- Added `"Unity.Addressables"` and `"Unity.ResourceManager"` assembly references to `tirt.sentinal.asmdef` so projects with `com.unity.addressables` installed compile cleanly when `SENTINAL_ADDRESSABLES` is defined.
+- Fixed `"Unity.ugui"` typo to `"UnityEngine.UI"` in `tirt.sentinal.InputSystem.asmdef` for `SENTINAL_EVENTSYSTEM`.
+
 ## [8.0.0] - 2026-12-28
 
 A clean architectural split into UI-framework-agnostic Core plus symmetric uGUI and Unity 6.7+ UI Toolkit adapter packages, versioned in lockstep inside one monorepo (`?path=/Packages/com.tirt.sentinal*`).

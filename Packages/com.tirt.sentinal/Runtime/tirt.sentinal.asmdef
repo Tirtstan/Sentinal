@@ -2,7 +2,9 @@
     "name": "tirt.sentinal",
     "rootNamespace": "Sentinal",
     "references": [
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.Addressables",
+        "Unity.ResourceManager"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

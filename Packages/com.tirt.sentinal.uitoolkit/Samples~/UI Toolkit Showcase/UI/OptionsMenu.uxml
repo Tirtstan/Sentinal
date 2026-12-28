@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:sentinal="Sentinal.UIToolkit" editor-extension-mode="False">
+    <Style src="ShowcaseTheme.uss" />
+    <ui:VisualElement name="options-root" class="screen-root">
+        <ui:VisualElement class="options-card">
+            <ui:Label class="section-title" text="Options" />
+            <sentinal:EditGatedTextField name="player-name-field" label="Player Name" is-delayed="true" class="sample-field" />
+            <sentinal:SpinnerElement name="quality-spinner" label="Quality" class="sample-field" />
+            <sentinal:SpinnerElement name="vsync-spinner" label="VSync" class="sample-field" />
+            <sentinal:SpinnerElement name="fps-cap-spinner" label="Frame Rate Cap" class="sample-field" />
+            <ui:VisualElement class="button-row">
+                <ui:Button name="back-button" class="sample-button" text="Back" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

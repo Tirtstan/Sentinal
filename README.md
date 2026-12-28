@@ -11,7 +11,7 @@ Back follows the view hierarchy, focus follows the layers, and each local player
 
 <p align="center">
   <img alt="Unity 6.3+" src="https://img.shields.io/badge/Unity-6.3%2B-black?logo=unity">
-  <img alt="Version 8.0.0" src="https://img.shields.io/badge/version-8.0.0-2f8f83">
+  <img alt="Version 8.0.1" src="https://img.shields.io/badge/version-8.0.1-2f8f83">
   <img alt="Input System" src="https://img.shields.io/badge/Input%20System-required-5b6ee1">
   <a href="LICENSE.md"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-lightgrey"></a>
 </p>
@@ -46,9 +46,9 @@ Sentinal is split into three lockstep UPM packages in this repository:
 In **Window › Package Manager**, click **+ › Install package from git URL** and add Core plus the adapter package(s) you use:
 
 ```
-https://github.com/Tirtstan/Sentinal.git?path=/Packages/com.tirt.sentinal#v8.0.0
-https://github.com/Tirtstan/Sentinal.git?path=/Packages/com.tirt.sentinal.uitoolkit#v8.0.0
-https://github.com/Tirtstan/Sentinal.git?path=/Packages/com.tirt.sentinal.ugui#v8.0.0
+https://github.com/Tirtstan/Sentinal.git?path=/Packages/com.tirt.sentinal#v8.0.1
+https://github.com/Tirtstan/Sentinal.git?path=/Packages/com.tirt.sentinal.uitoolkit#v8.0.1
+https://github.com/Tirtstan/Sentinal.git?path=/Packages/com.tirt.sentinal.ugui#v8.0.1
 ```
 
 ## UI Toolkit (Unity 6.7+)

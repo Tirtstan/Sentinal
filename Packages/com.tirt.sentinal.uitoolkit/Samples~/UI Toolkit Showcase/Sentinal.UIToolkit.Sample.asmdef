@@ -1,0 +1,20 @@
+{
+    "name": "Sentinal.UIToolkit.Sample",
+    "rootNamespace": "Sentinal.UIToolkit.Sample",
+    "references": [
+        "tirt.sentinal",
+        "tirt.sentinal.InputSystem",
+        "tirt.sentinal.UIToolkit",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
