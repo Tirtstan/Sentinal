@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ShowcaseTheme.uss" />
+    <ui:VisualElement name="main-menu-root" class="screen-root">
+        <ui:VisualElement class="menu-card">
+            <ui:Label class="title-label" text="Sentinal UI Toolkit" />
+            <ui:Label class="subtitle-label" text="Per-layer PanelSettings, Back routing, and edit-gated controls" />
+            <ui:VisualElement class="button-stack">
+                <ui:Button name="play-button" class="sample-button" text="Play" />
+                <ui:Button name="options-button" class="sample-button" text="Options" />
+                <ui:Button name="quit-button" class="sample-button" text="Quit" />
+            </ui:VisualElement>
+            <ui:Label name="status-label" class="status-label" text="Ready" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

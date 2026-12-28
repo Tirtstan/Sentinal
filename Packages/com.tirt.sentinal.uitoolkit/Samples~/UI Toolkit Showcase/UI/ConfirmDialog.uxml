@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ShowcaseTheme.uss" />
+    <ui:VisualElement name="confirm-dialog-root" class="modal-root">
+        <ui:VisualElement class="modal-card">
+            <ui:Label class="section-title" text="Quit Showcase?" />
+            <ui:Label class="subtitle-label" text="This dialog runs on its own DialogPanelSettings for structural focus isolation." />
+            <ui:VisualElement class="button-row">
+                <ui:Button name="cancel-button" class="sample-button" text="Cancel" />
+                <ui:Button name="confirm-button" class="sample-button" text="Quit" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

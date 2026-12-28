@@ -1,6 +1,6 @@
 {
     "name": "com.tirt.sentinal.ugui",
-    "version": "8.0.0",
+    "version": "8.0.1",
     "displayName": "Sentinal uGUI",
     "description": "uGUI presentation adapter and components for Sentinal: UGuiViewHost, CanvasGroupFade, TabbedView, ViewLink, InputActionButton, DisplayInputString, and PromptedTextField.",
     "unity": "6000.3",
@@ -8,7 +8,7 @@
     "changelogUrl": "https://github.com/Tirtstan/Sentinal/blob/main/CHANGELOG.md",
     "licensesUrl": "https://github.com/Tirtstan/Sentinal/blob/main/LICENSE.md",
     "dependencies": {
-        "com.tirt.sentinal": "8.0.0",
+        "com.tirt.sentinal": "8.0.1",
         "com.unity.inputsystem": "1.14.0",
         "com.unity.ugui": "2.0.0"
     },
