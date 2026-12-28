@@ -1,10 +1,12 @@
 using System.Threading;
+using Sentinal.UGui;
 using UnityEngine;
 
 namespace Sentinal
 {
     /// <summary>Fades a view's <see cref="CanvasGroup"/> in and out, with an optional scale, using unscaled time.</summary>
     [AddComponentMenu("Sentinal/Canvas Group Fade")]
+    [RequireComponent(typeof(UGuiSentinalView))]
     [RequireComponent(typeof(CanvasGroup))]
     public sealed class CanvasGroupFade : ViewTransition
     {

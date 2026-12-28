@@ -1,6 +1,6 @@
 {
     "name": "com.tirt.sentinal",
-    "version": "8.0.1",
+    "version": "8.0.0",
     "displayName": "Sentinal Core",
     "description": "UI-framework-agnostic layered menus, dialogs, Back chains, action maps, and local-player UI authority for Unity. Pair with com.tirt.sentinal.uitoolkit (Unity 6.7+) or com.tirt.sentinal.ugui.",
     "unity": "6000.3",

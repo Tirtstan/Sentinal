@@ -7,8 +7,9 @@ namespace Sentinal
     /// Optional open/close animation for the <see cref="SentinalView"/> on the same GameObject. The view switches
     /// the GameObject on before showing and off only after hiding finishes, so the animation never decides state.
     /// Implementations animate from their current visual state, so a reversed transition continues from where it is.
+    /// Concrete transitions declare <c>[RequireComponent]</c> for their matching view subclass so adding a transition
+    /// never auto-attaches a bare <see cref="SentinalView"/>.
     /// </summary>
-    [RequireComponent(typeof(SentinalView))]
     public abstract class ViewTransition : MonoBehaviour
     {
         [Header("Settings")]

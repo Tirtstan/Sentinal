@@ -4,11 +4,11 @@ using UnityEngine.UIElements;
 namespace Sentinal.UIToolkit
 {
     /// <summary>
-    /// Binds a named UI Toolkit element inside a <see cref="UIToolkitViewHost"/> so clicking or submitting it opens a
+    /// Binds a named UI Toolkit element inside a <see cref="UIToolkitSentinalView"/> so clicking or submitting it opens a
     /// <see cref="ViewAddress"/> through <see cref="SentinalViewRouter"/>.
     /// </summary>
     [AddComponentMenu("Sentinal/UI Toolkit/UI Toolkit View Link")]
-    [RequireComponent(typeof(UIToolkitViewHost))]
+    [RequireComponent(typeof(UIToolkitSentinalView))]
     public sealed class UIToolkitViewLink : MonoBehaviour
     {
         [Header("Target")]
@@ -27,33 +27,30 @@ namespace Sentinal.UIToolkit
         private ViewAddress targetAddress;
 
         private readonly VisualElementReferenceTracker targetRefTracker = new();
-        private UIToolkitViewHost host;
-        private SentinalView ownerView;
+        private UIToolkitSentinalView view;
         private VisualElementActivationHandle boundActivation;
 
-        private void Awake()
-        {
-            TryGetComponent(out host);
-            TryGetComponent(out ownerView);
-        }
+        private void Awake() => TryGetComponent(out view);
 
         private void OnEnable()
         {
             targetRefTracker.Bind(targetElement, _ => BindElement());
-            if (ownerView != null)
-                ownerView.Opened += BindElement;
-            if (host != null)
-                host.RootReloaded += HandleRootReloaded;
+            if (view != null)
+            {
+                view.Opened += BindElement;
+                view.RootReloaded += HandleRootReloaded;
+            }
             BindElement();
         }
 
         private void OnDisable()
         {
             targetRefTracker.Unbind();
-            if (ownerView != null)
-                ownerView.Opened -= BindElement;
-            if (host != null)
-                host.RootReloaded -= HandleRootReloaded;
+            if (view != null)
+            {
+                view.Opened -= BindElement;
+                view.RootReloaded -= HandleRootReloaded;
+            }
             UnbindElement();
         }
 
@@ -65,8 +62,8 @@ namespace Sentinal.UIToolkit
             VisualElement boundElement = null;
             if (VisualElementReferenceTracker.IsAssigned(targetElement))
                 boundElement = targetRefTracker.Resolved;
-            else if (!string.IsNullOrEmpty(elementName) && host != null && host.RootElement != null)
-                boundElement = host.RootElement.Q<VisualElement>(elementName);
+            else if (!string.IsNullOrEmpty(elementName) && view != null && view.RootElement != null)
+                boundElement = view.RootElement.Q<VisualElement>(elementName);
 
             if (boundElement == null)
                 return;

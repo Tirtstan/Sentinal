@@ -410,10 +410,7 @@ namespace Sentinal
         {
             for (SentinalView view = focused; view != null; view = view.Parent)
             {
-                if (
-                    view.ResolvePresentation() is ISentinalViewPresentation presentation
-                    && presentation.TryCancelEditing()
-                )
+                if (view.TryCancelEditing())
                     return true;
 
                 foreach (IBackHandler handler in view.GetComponents<IBackHandler>())
@@ -456,7 +453,7 @@ namespace Sentinal
         {
             for (SentinalView view = focused; view != null; view = view.Parent)
             {
-                if (view.ResolvePresentation() is ISentinalViewPresentation presentation && presentation.HasActiveEdit)
+                if (view.HasActiveEdit)
                     return new BackPreview(BackOutcome.Handler, view);
 
                 foreach (IBackHandler handler in view.GetComponents<IBackHandler>())
@@ -497,14 +494,7 @@ namespace Sentinal
         }
 
         /// <summary>True when the focused view currently has an active selected/focused UI element.</summary>
-        public static bool HasCurrentSelection()
-        {
-            if (currentView == null)
-                return false;
-
-            ISentinalViewPresentation host = currentView.ResolvePresentation();
-            return host == null || host.HasFocusedElement;
-        }
+        public static bool HasCurrentSelection() => currentView != null && currentView.HasFocusedElement;
 
         /// <summary>
         /// Restores selection on the focused view when nothing is currently focused (for example after a background

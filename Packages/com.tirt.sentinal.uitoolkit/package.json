@@ -1,14 +1,14 @@
 {
     "name": "com.tirt.sentinal.uitoolkit",
-    "version": "8.0.1",
+    "version": "8.0.0",
     "displayName": "Sentinal UI Toolkit",
-    "description": "Unity 6.7+ UI Toolkit presentation adapter for Sentinal built on PanelRenderer: UIToolkitViewHost, FocusScope, VisualElementTransition, UIToolkitTabbedView, UIToolkitActionShortcut, UIToolkitViewLink, SpinnerElement, and EditGatedTextField.",
+    "description": "Unity 6.7+ UI Toolkit view and controls for Sentinal built on PanelRenderer: UIToolkitSentinalView, FocusScope, VisualElementTransition, UIToolkitTabbedView, UIToolkitActionShortcut, UIToolkitViewLink, SpinnerElement, and EditGatedTextField.",
     "unity": "6000.7",
     "documentationUrl": "https://github.com/Tirtstan/Sentinal#readme",
     "changelogUrl": "https://github.com/Tirtstan/Sentinal/blob/main/CHANGELOG.md",
     "licensesUrl": "https://github.com/Tirtstan/Sentinal/blob/main/LICENSE.md",
     "dependencies": {
-        "com.tirt.sentinal": "8.0.1",
+        "com.tirt.sentinal": "8.0.0",
         "com.unity.inputsystem": "1.14.0",
         "com.unity.ugui": "2.0.0"
     },

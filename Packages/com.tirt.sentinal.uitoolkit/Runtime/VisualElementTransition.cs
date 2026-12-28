@@ -5,12 +5,12 @@ using UnityEngine.UIElements;
 namespace Sentinal.UIToolkit
 {
     /// <summary>
-    /// Smooth unscaled-time opacity, scale, and slide transition for a <see cref="UIToolkitViewHost"/>.
+    /// Smooth unscaled-time opacity, scale, and slide transition for a <see cref="UIToolkitSentinalView"/>.
     /// Uses Unity 6.7 <see cref="UsageHints"/> during animation so transforms stay GPU-friendly and continue
     /// working when <see cref="Time.timeScale"/> is zero (for example in Pause menus).
     /// </summary>
     [AddComponentMenu("Sentinal/UI Toolkit/Visual Element Transition")]
-    [RequireComponent(typeof(UIToolkitViewHost))]
+    [RequireComponent(typeof(UIToolkitSentinalView))]
     [DisallowMultipleComponent]
     public sealed class VisualElementTransition : ViewTransition
     {
@@ -48,7 +48,7 @@ namespace Sentinal.UIToolkit
         private string openClassName = "";
 
         private readonly VisualElementReferenceTracker animatedRefTracker = new();
-        private UIToolkitViewHost host;
+        private UIToolkitSentinalView view;
         private float progress = 1f;
         private int activePlayCount;
         private UsageHints savedHints;
@@ -122,10 +122,10 @@ namespace Sentinal.UIToolkit
             if (VisualElementReferenceTracker.IsAssigned(animatedElement))
                 return animatedRefTracker.Resolved;
 
-            if (host == null)
-                TryGetComponent(out host);
+            if (view == null)
+                TryGetComponent(out view);
 
-            VisualElement root = host != null ? host.RootElement : null;
+            VisualElement root = view != null ? view.RootElement : null;
             if (root == null)
                 return null;
 
@@ -158,7 +158,7 @@ namespace Sentinal.UIToolkit
                 target.EnableInClassList(openClassName, show);
         }
 
-        private void Awake() => TryGetComponent(out host);
+        private void Awake() => TryGetComponent(out view);
 
         private void OnEnable() => animatedRefTracker.Bind(animatedElement);
 

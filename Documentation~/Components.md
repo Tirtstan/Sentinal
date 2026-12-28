@@ -1,9 +1,9 @@
 # Sentinal component reference
 
-Every component, setting and rule in Sentinal 6. For an overview with screenshots, start with the [README](../README.md).
+Every component, setting and rule in Sentinal 8. For an overview with screenshots, start with the [README](../README.md).
 
 - [Settings and layers](#settings-and-layers)
-- [SentinalView](#sentinalview)
+- [Views (`SentinalView`, `UGuiSentinalView`, `UIToolkitSentinalView`)](#views)
 - [Back](#back)
 - [Tabs](#tabs)
 - [Transitions](#transitions)
@@ -11,7 +11,8 @@ Every component, setting and rule in Sentinal 6. For an overview with screenshot
 - [Players and UI authority](#players-and-ui-authority)
 - [Action maps](#action-maps)
 - [Input components](#input-components)
-- [Text prompts](#text-prompts)
+- [UI Toolkit edit-gated controls](#ui-toolkit-edit-gated-controls)
+- [Text prompts (uGUI)](#text-prompts-ugui)
 - [Sentinal Monitor](#sentinal-monitor)
 
 ## Settings and layers
@@ -35,19 +36,33 @@ Expand a layer row to find where its assignments are authored. Inherited prefab 
 
 A view refers to its layer by a stable ID, so renaming or reordering layers never breaks a view.
 
-## SentinalView
+## Views
 
-![SentinalView Inspector](images/sentinal-view.png)
+Every menu gets **one** view component:
 
-The status panel shows Back, input and the layer description together. Click the layer description, Back or Input to open that layer in Project Settings. In Play Mode it also shows the live state, transition progress and focus. Open, Close and Focus controls appear below it.
+- **`UGuiSentinalView`** (`com.tirt.sentinal.ugui`) — for uGUI canvases. Owns `SetActive`, `EventSystem` initial/remembered selection, `TMP_InputField` edit detection, and optional `Canvas.sortingOrder` sync.
+- **`UIToolkitSentinalView`** (`com.tirt.sentinal.uitoolkit`, Unity 6.7+) — for UI Toolkit `PanelRenderer` screens and shared-panel sub-views. Owns `DisplayStyle` / component visibility, `PanelSettings` sorting, focus memory/recovery, `EventSystem` bridge selection, and `IEditModeElement` cancel routing.
+- **`SentinalView`** (`com.tirt.sentinal`) — concrete base class for non-UI/world views with plain `SetActive` visibility. Placing bare `SentinalView` under a `Canvas` or next to a `PanelRenderer` shows an Inspector warning suggesting the matching subclass.
+
+![UGuiSentinalView Inspector](images/ugui-view-inspector.png)
+
+The unified status panel shows Back, input and the layer description together. Click the layer description, Back or Input to open that layer in Project Settings. In Play Mode it also shows the live state, transition progress, focus, and Open, Close and Focus controls below it.
+
+Base fields (shared by all views):
 
 | Field | Meaning |
 | --- | --- |
 | **Address** | Optional `ViewAddress` key. See [Addresses and links](#addresses-and-links). |
 | **Layer** | Required on top-level views. Nested views have no layer of their own: they belong to the nearest `SentinalView` above them in the hierarchy. |
 | **Input Delay** | Top-level views only. Unscaled seconds to ignore input every time the view, or a view inside it, gets input back. Use it for views that can pop up while players are still pressing buttons. Nested views use their window's delay. |
-| **First Selected** | Selected whenever the view gains focus. When it's empty, nothing is selected. |
-| **Remember Last Selected** | Returns to the last selected element instead of First Selected when the view regains focus. |
+| **Remember Last Selected** | Returns to the last selected element instead of the initial target when the view regains focus. |
+
+Subclass fields:
+
+- **`UGuiSentinalView`**: **First Selected** (`GameObject`, empty = select nothing), optional **Sync Canvas Sorting Order** (`baseSortingOrder`, `sortingOrderStep`).
+- **`UIToolkitSentinalView`**: **Panel Renderer**, optional **Container Element** (for shared-panel sub-views), **Visibility Mode** (`DisplayStyle` or `PanelRendererEnable`), **First Selected** (`VisualElementReference`), **Trap Focus** (optional modal focus trap), and optional **Sync Sorting Order**.
+
+![UIToolkitSentinalView Inspector](images/uitoolkit-view-inspector.png)
 
 ![World menu Inspector with an individual 0.25-second Input Delay](images/sentinal-view-world-menu.png)
 
@@ -77,7 +92,8 @@ Sentinal owns `SetActive` for views. Open and close them through the API below. 
 | `IsCurrent()` | True when this view has focus. |
 | `Owner`, `InputPlayer` | The owning player for Player views, and the player whose input this view reads. |
 | `CanProcessInput(action)` | True when the view has input, its delay has passed and the action was pressed fresh. |
-| `SetFirstSelected(target, selectImmediately)` | Changes First Selected at runtime. |
+| `uguiView.SetFirstSelected(target, selectImmediately)` | Changes First Selected on `UGuiSentinalView` at runtime. |
+| `uiToolkitView.FocusElement(element)` | Focuses a `VisualElement` inside `UIToolkitSentinalView` and updates focus memory. |
 | `InputDelay` | Reads or changes the Input Delay. |
 | `SelectNothing` | Clears selection on focus even when First Selected is set. |
 
@@ -113,9 +129,9 @@ Each player's Back goes to the front Global view if the player has UI authority.
 
 ![TabbedView Inspector](images/tabbed-view.png)
 
-`TabbedView` goes on or below its window view.
+`TabbedView` (uGUI) and `UIToolkitTabbedView` (UI Toolkit) go on or below their window view and both implement `ISentinalTabContainer` so Monitor shows active tabs consistently.
 
-- **Group Toggles** and **Group Panels** are matching lists. Each panel must be a `SentinalView` nested directly in the window.
+- **Group Toggles** (or UI Toolkit tab buttons) and **Group Panels** are matching lists. Each panel must be a `SentinalView` nested directly in the window.
 - **Default Tab Index** and **Remember Last Tab** pick the tab that opens with the window.
 - **Next Tab Action**, **Previous Tab Action** and **Wrap Tabs** set up shoulder-button switching. Both can be the same 1D axis action, with the negative half moving back.
 - **Active When** works the same way as on [input components](#input-components). With **View focused**, a popup inside the window stops tab switching.
@@ -133,14 +149,17 @@ public abstract void Snap(bool show);
 
 Sentinal turns the GameObject on before showing and off after hiding. If a transition is interrupted, Sentinal cancels it and plays it the other way, starting from where it stopped. **Input Waits For Transition** holds input until opening finishes. **Animate When Hidden** also plays the transition when a layer hides or restores the view.
 
-`CanvasGroupFade` is included. It needs an assigned CanvasGroup, a **Duration** in unscaled seconds (so it runs while the game is paused) and an optional **Hidden Scale**.
+Two built-in transitions are included:
+
+- **`CanvasGroupFade`** (`com.tirt.sentinal.ugui`) — fades a `CanvasGroup` in unscaled seconds with an optional **Hidden Scale**.
+- **`VisualElementTransition`** (`com.tirt.sentinal.uitoolkit`) — animates opacity, scale, and translate on a `UIToolkitSentinalView` target element in unscaled seconds (`UsageHints.DynamicTransform | DynamicColor`).
 
 ## Addresses and links
 
 A `ViewAddress` is a ScriptableObject key. It lets a view in one prefab be opened from another without a direct reference.
 
 - Assign it to a view's **Address** to register the view with `ViewAddressRegistry`.
-- `ViewLink` on a button opens the view at an address.
+- `ViewLink` (uGUI button) or `UIToolkitViewLink` (UI Toolkit button) opens the view at an address.
 - `SentinalViewRouter.OpenView(address)` / `OpenViewAsync(address)` opens it from code.
 - If no scene instance exists, the address can create one: **Scene only**, from a **Prefab**, or from an **Addressable** prefab. The Addressable option needs `com.unity.addressables`.
 
@@ -188,9 +207,19 @@ Every input component finds its player through its nearest view. Outside a view,
 | `InputActionButton` | **Action**, **Send Pointer Events** (button visuals and reselection), **Select Button On Input Action**, **Defer Execution** (clicks next frame, so the press can't carry into a view it opens), **Trigger On Release**. It only clicks a `Button` that is enabled and interactable. |
 | `InputActionButtonHold` | Clicks when a Hold interaction completes, and raises hold started, cancelled and completed events for progress UI. |
 | `DisplayInputString` | Writes the binding text for the player's current control scheme into a TextMeshPro label, with a prefix and suffix. |
+| `UIToolkitActionShortcut` | Clicks a UI Toolkit `Button` element from an input action (e.g. X for Apply), honoring view focus and fresh-press gating. |
 | `InputActionSelector` | A serializable action reference that is looked up on the player's own action asset, so it works with cloned assets and rebinds. |
 
-## Text prompts
+## UI Toolkit edit-gated controls
+
+`com.tirt.sentinal.uitoolkit` ships two logic-only `[UxmlElement]` controls that implement `IEditModeElement` so Sentinal's Back chain cancels an active edit before closing the menu:
+
+- **`EditGatedTextField`** (`<sentinal:EditGatedTextField />`) — derives from `TextField` with `require-submit-to-edit` **on by default**. Focusing does not hijack navigation or select text; pressing Submit enters edit mode with full selection; Enter confirms and exits edit mode; Back/Cancel reverts to the original value and exits edit mode without closing the view.
+- **`SpinnerElement`** (`<sentinal:SpinnerElement />`) — derives from `BaseField<int>`, wraps options by default, supports `Horizontal`, `Vertical`, or `Both` navigation, and offers optional `require-submit-to-edit` (`false` by default).
+
+Both controls own their edit state and USS classes (`--editing`); styling stays in your USS.
+
+## Text prompts (uGUI)
 
 `PromptedTextField` asks for text through `TextInputGateway`. Your game provides an `ITextInputGateway`, such as an on-screen keyboard window, and `TextInputPrompt` carries the prompt data. Sentinal doesn't include any prompt UI.
 
