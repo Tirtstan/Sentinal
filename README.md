@@ -185,7 +185,7 @@ For a custom transition, derive from `ViewTransition` and implement `PlayAsync(s
 
 1. Update your git URLs to install `?path=/Packages/com.tirt.sentinal` plus `?path=/Packages/com.tirt.sentinal.uitoolkit` and/or `?path=/Packages/com.tirt.sentinal.ugui`.
 2. **uGUI views:** Add `UGuiViewHost` alongside each `SentinalView` and move `First Selected` / `Remember Last Selected` onto `UGuiViewHost`.
-3. **UI Toolkit views:** Replace raw `TextField` elements that need gamepad submit-to-edit with `<sentinal:EditGatedTextField />`. MVVM helpers (`BindableViewModel`, `PanelViewPresenter<T>`, `UssClassBinding`, `OptionList<T>`) now live in `com.tirt.uitoolkit-mvvm`.
+3. **UI Toolkit views:** Replace raw `TextField` elements that need gamepad submit-to-edit with `<sentinal:EditGatedTextField />`. General MVVM helpers (`BindableViewModel`, `UIToolkitViewPresenter`, `ClickCommandBinding`, `UssClassBinding`, `OptionList`) were removed from Sentinal — use Unity 6.7's native `Unity.Properties` runtime data binding directly or your own MVVM layer.
 
 See the [changelog](CHANGELOG.md) for the complete 8.0.0 breakdown.
 
