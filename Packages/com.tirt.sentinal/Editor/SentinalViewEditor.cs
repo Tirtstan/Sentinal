@@ -13,9 +13,17 @@ namespace Sentinal.Editor
     /// the layer, the live Open/Close/Focus actions, and the serialized fields. The layer answers and the sentence
     /// open that layer in Project Settings.
     /// </summary>
-    [CustomEditor(typeof(SentinalView)), CanEditMultipleObjects]
-    public sealed class SentinalViewEditor : UnityEditor.Editor
+    [CustomEditor(typeof(SentinalView), editorForChildClasses: true), CanEditMultipleObjects]
+    public class SentinalViewEditor : UnityEditor.Editor
     {
+        private static readonly HashSet<string> BasePropertyNames = new()
+        {
+            "m_Script",
+            "address",
+            "layer",
+            "inputDelay",
+            "rememberLastSelected",
+        };
         /// <summary>One cell of the strip: a small key over <see cref="Text"/>, an optional link, and a softer note.</summary>
         private readonly struct Answer
         {
@@ -55,6 +63,10 @@ namespace Sentinal.Editor
             root.Add(panel);
             VisualElement strip = SentinalEditorUI.Status(panel);
             var state = new StatusFact(strip, "State", showTone: true);
+            var extraStrip = new VisualElement { style = { flexDirection = FlexDirection.Row } };
+            System.Action refreshExtra = CreateExtraStatus(extraStrip);
+            if (extraStrip.childCount > 0)
+                strip.Add(extraStrip);
 
             var note = new Label();
             note.AddToClassList("sentinal-answers__note");
@@ -91,6 +103,7 @@ namespace Sentinal.Editor
             PropertyField layer = SentinalEditorUI.Field(fields, serializedObject, "layer");
             PropertyField inputDelay = SentinalEditorUI.Field(fields, serializedObject, "inputDelay");
             SentinalEditorUI.Field(fields, serializedObject, "rememberLastSelected");
+            DrawSubclassFields(fields);
 
             string summaryKey = null;
             int answerCount = 0;
@@ -115,7 +128,7 @@ namespace Sentinal.Editor
                 {
                     summaryKey = key;
                     answerCount = summary.Answers.Count;
-                    DrawAnswers(strip, summary.Answers, summary.Layer);
+                    DrawAnswers(strip, extraStrip, summary.Answers, summary.Layer);
                     note.text = summary.Note;
                     note.EnableInClassList("sentinal-answers__note--warning", summary.Warning);
                     noteLayerId = summary.Layer?.Id ?? 0;
@@ -126,7 +139,8 @@ namespace Sentinal.Editor
                 bool live = Application.isPlaying && single;
                 state.EnableInClassList("sentinal-hidden", !live);
                 actionRow.EnableInClassList("sentinal-hidden", !live);
-                strip.EnableInClassList("sentinal-hidden", !live && answerCount == 0);
+                strip.EnableInClassList("sentinal-hidden", !live && answerCount == 0 && refreshExtra == null);
+                refreshExtra?.Invoke();
                 if (!live)
                     return;
 
@@ -145,6 +159,26 @@ namespace Sentinal.Editor
             root.schedule.Execute(Refresh).Every(100);
             Refresh();
             return root;
+        }
+
+        /// <summary>Optional subclass hook to append backend-specific status facts to the top strip.</summary>
+        protected virtual System.Action CreateExtraStatus(VisualElement strip) => null;
+
+        private void DrawSubclassFields(VisualElement container)
+        {
+            SerializedProperty iterator = serializedObject.GetIterator();
+            if (!iterator.NextVisible(enterChildren: true))
+                return;
+
+            do
+            {
+                if (BasePropertyNames.Contains(iterator.name))
+                    continue;
+
+                var field = new PropertyField(iterator.Copy());
+                field.Bind(serializedObject);
+                container.Add(field);
+            } while (iterator.NextVisible(enterChildren: false));
         }
 
         private Button Action(VisualElement parent, string text, string tooltip, System.Action<SentinalView> run)
@@ -167,6 +201,25 @@ namespace Sentinal.Editor
         private static Summary Summarise(SentinalView view)
         {
             var summary = new Summary();
+            if (view.GetType() == typeof(SentinalView))
+            {
+                if (view.TryGetComponent<PanelRenderer>(out _))
+                {
+                    summary.Note =
+                        "Has PanelRenderer: expected UIToolkitSentinalView; actual: bare SentinalView (no UI Toolkit focus).";
+                    summary.Warning = true;
+                    return summary;
+                }
+
+                if (view.GetComponentInParent<Canvas>(true) != null)
+                {
+                    summary.Note =
+                        "Under a Canvas: expected UGuiSentinalView; actual: bare SentinalView (no EventSystem selection).";
+                    summary.Warning = true;
+                    return summary;
+                }
+            }
+
             SentinalView window = view.Window;
             SentinalSettings settings = SentinalSettingsRegistration.Active;
             ViewLayer layer = null;
@@ -262,9 +315,18 @@ namespace Sentinal.Editor
             return key.ToString();
         }
 
-        /// <summary>Replaces every cell after the live State cell, which stays first.</summary>
-        private static void DrawAnswers(VisualElement strip, List<Answer> answers, ViewLayer layer)
+        /// <summary>Replaces every answer cell while keeping State first and any subclass extra strip last.</summary>
+        private static void DrawAnswers(
+            VisualElement strip,
+            VisualElement extraStrip,
+            List<Answer> answers,
+            ViewLayer layer
+        )
         {
+            bool hasExtra = extraStrip.parent == strip;
+            if (hasExtra)
+                extraStrip.RemoveFromHierarchy();
+
             while (strip.childCount > 1)
                 strip.RemoveAt(strip.childCount - 1);
 
@@ -280,6 +342,9 @@ namespace Sentinal.Editor
                     cell.RegisterCallback<ClickEvent>(_ => SentinalSettingsProvider.Reveal(layerId));
                 }
             }
+
+            if (hasExtra)
+                strip.Add(extraStrip);
         }
 
         private static string LayerTooltip(ViewLayer layer) =>

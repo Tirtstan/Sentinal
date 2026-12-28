@@ -15,7 +15,7 @@ namespace Sentinal.UIToolkit
     /// fresh-press rejection, and text-field editing guards.
     /// </summary>
     [AddComponentMenu("Sentinal/UI Toolkit/UI Toolkit Action Shortcut")]
-    [RequireComponent(typeof(UIToolkitViewHost))]
+    [RequireComponent(typeof(UIToolkitSentinalView))]
     public sealed class UIToolkitActionShortcut : ViewInputComponent
     {
         [Header("Action")]
@@ -47,7 +47,7 @@ namespace Sentinal.UIToolkit
         private UnityEvent onTriggered = new();
 
         private readonly VisualElementReferenceTracker targetRefTracker = new();
-        private UIToolkitViewHost host;
+        private UIToolkitSentinalView view;
         private InputAction boundAction;
         private bool triggerPending;
 
@@ -76,7 +76,7 @@ namespace Sentinal.UIToolkit
             if (!CanProcessInput(context))
                 return;
 
-            if (ignoreWhileEditingText && host != null && host.IsEditingText())
+            if (ignoreWhileEditingText && view != null && view.IsEditingText)
                 return;
 
             if (deferExecution)
@@ -136,12 +136,12 @@ namespace Sentinal.UIToolkit
             if (VisualElementReferenceTracker.IsAssigned(targetElement))
                 return targetRefTracker.Resolved;
 
-            if (!string.IsNullOrEmpty(targetElementName) && host != null && host.RootElement != null)
-                return host.RootElement.Q<VisualElement>(targetElementName);
+            if (!string.IsNullOrEmpty(targetElementName) && view != null && view.RootElement != null)
+                return view.RootElement.Q<VisualElement>(targetElementName);
 
             return null;
         }
 
-        private void Awake() => TryGetComponent(out host);
+        private void Awake() => TryGetComponent(out view);
     }
 }

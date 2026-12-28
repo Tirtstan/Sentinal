@@ -10,12 +10,12 @@ namespace Sentinal.UIToolkit
 {
     /// <summary>
     /// Pairs UI Toolkit tab elements with nested <see cref="SentinalView"/> panels inside a
-    /// <see cref="UIToolkitViewHost"/>. Marks each tab panel with <see cref="SentinalView.IsTab"/> so Back passes
+    /// <see cref="UIToolkitSentinalView"/>. Marks each tab panel with <see cref="SentinalView.IsTab"/> so Back passes
     /// through to the owning window, disables navigation focus on tab buttons by default to encourage
     /// Previous/Next tab input actions, and implements <see cref="ISentinalTabContainer"/> for Sentinal Monitor.
     /// </summary>
     [AddComponentMenu("Sentinal/UI Toolkit/UI Toolkit Tabbed View")]
-    [RequireComponent(typeof(UIToolkitViewHost))]
+    [RequireComponent(typeof(UIToolkitSentinalView))]
     [DisallowMultipleComponent]
     public sealed class UIToolkitTabbedView : ViewPlayerComponent, ISentinalTabContainer
     {
@@ -63,8 +63,7 @@ namespace Sentinal.UIToolkit
         private readonly List<VisualElementActivationHandle> boundHandles = new();
         private readonly List<VisualElementReferenceTracker> refTrackers = new();
         private readonly List<SentinalView> panelCache = new();
-        private UIToolkitViewHost host;
-        private SentinalView owner;
+        private UIToolkitSentinalView owner;
         private int activeIndex = -1;
         private int lastSelectedIndex = -1;
         private InputAction boundPrevious;
@@ -190,14 +189,14 @@ namespace Sentinal.UIToolkit
             if (string.IsNullOrEmpty(binding.TabElementName))
                 return null;
 
-            VisualElement root = host != null ? host.RootElement : null;
+            VisualElement root = owner != null ? owner.RootElement : null;
             return root?.Q<VisualElement>(binding.TabElementName);
         }
 
         private void BindTabElements()
         {
             UnbindTabElements();
-            if (tabs == null || host == null)
+            if (tabs == null || owner == null)
                 return;
 
             for (int i = 0; i < tabs.Length; i++)
@@ -335,7 +334,7 @@ namespace Sentinal.UIToolkit
             if (owner == null || !owner.IsShown || !SentinalViewRouter.IsFocusWithin(owner))
                 return false;
 
-            if (host != null && host.HasActiveEdit)
+            if (owner.HasActiveEdit)
                 return false;
 
             return owner.CanProcessInput(action);
@@ -343,7 +342,6 @@ namespace Sentinal.UIToolkit
 
         private void Awake()
         {
-            TryGetComponent(out host);
             TryGetComponent(out owner);
             MarkPanelsAsTabs();
         }
@@ -354,9 +352,10 @@ namespace Sentinal.UIToolkit
         {
             base.OnEnable();
             if (owner != null)
+            {
                 owner.Opened += HandleOwnerOpened;
-            if (host != null)
-                host.RootReloaded += HandleHostRootReloaded;
+                owner.RootReloaded += HandleHostRootReloaded;
+            }
             BindTabElements();
             if (owner != null && owner.IsShown)
                 HandleOwnerOpened();
@@ -366,9 +365,10 @@ namespace Sentinal.UIToolkit
         protected override void OnDisable()
         {
             if (owner != null)
+            {
                 owner.Opened -= HandleOwnerOpened;
-            if (host != null)
-                host.RootReloaded -= HandleHostRootReloaded;
+                owner.RootReloaded -= HandleHostRootReloaded;
+            }
             UnsubscribeActions();
             UnbindTabElements();
             base.OnDisable();

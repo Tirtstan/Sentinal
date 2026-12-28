@@ -1,8 +1,6 @@
-#if UNITY_EDITOR && ENABLE_INPUT_SYSTEM
 using System.Collections;
 using NUnit.Framework;
 using Sentinal.Tests;
-using Sentinal.UGui;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
@@ -12,64 +10,69 @@ namespace Sentinal.UGui.Tests
 {
     public sealed class UGuiViewTests : SentinalInputFixture
     {
+        private EventSystem eventSystem;
+
         [UnityTest]
-        public IEnumerator UGuiViewHostManagesActivationFocusMemoryAndSelectNothing()
+        public IEnumerator UGuiSentinalViewManagesActivationFocusMemoryAndSelectNothing()
         {
-            GameObject esObject = Track(new GameObject("TestEventSystem"));
-            EventSystem es = esObject.AddComponent<EventSystem>();
-            yield return null;
+            var esObj = new GameObject("EventSystem");
+            eventSystem = esObj.AddComponent<EventSystem>();
+            EventSystem.current = eventSystem;
 
-            GameObject viewObj = CreateObject("Menu");
-            SentinalView view = viewObj.AddComponent<SentinalView>();
+            var viewObj = new GameObject("UGuiView");
+            viewObj.SetActive(false);
+            UGuiSentinalView view = viewObj.AddComponent<UGuiSentinalView>();
             SetLayer(view, Low);
-            UGuiViewHost host = viewObj.AddComponent<UGuiViewHost>();
 
-            GameObject firstBtn = Track(new GameObject("FirstButton"));
-            firstBtn.transform.SetParent(viewObj.transform, false);
-            firstBtn.AddComponent<Button>();
+            GameObject firstBtn = CreateButton("First", viewObj.transform);
+            GameObject secondBtn = CreateButton("Second", viewObj.transform);
+            view.FirstSelected = firstBtn;
 
-            GameObject secondBtn = Track(new GameObject("SecondButton"));
-            secondBtn.transform.SetParent(viewObj.transform, false);
-            secondBtn.AddComponent<Button>();
-
-            host.SetFirstSelected(firstBtn, selectImmediately: false);
-
-            Assert.That(host.UsesGameObjectActivation, Is.True);
-            Assert.That(view.Open(), Is.True);
+            Assert.IsTrue(view.Open());
             yield return null;
 
-            Assert.That(viewObj.activeSelf, Is.True);
-            Assert.That(es.currentSelectedGameObject, Is.EqualTo(firstBtn));
-            Assert.That(host.HasFocusedElement, Is.True);
+            Assert.IsTrue(viewObj.activeSelf);
+            Assert.AreSame(firstBtn, eventSystem.currentSelectedGameObject);
 
-            es.SetSelectedGameObject(secondBtn);
+            // Change selection, open a covering view on High, then close cover -> remembered selection returns.
+            eventSystem.SetSelectedGameObject(secondBtn);
             yield return null;
 
-            GameObject coverObj = CreateObject("Cover");
-            SentinalView cover = coverObj.AddComponent<SentinalView>();
+            var coverObj = new GameObject("CoverView");
+            coverObj.SetActive(false);
+            UGuiSentinalView cover = coverObj.AddComponent<UGuiSentinalView>();
             SetLayer(cover, High);
-            coverObj.AddComponent<UGuiViewHost>();
 
-            Assert.That(cover.Open(), Is.True);
+            Assert.IsTrue(cover.Open());
             yield return null;
+            Assert.IsTrue(cover.IsCurrent());
+
             cover.Close();
             yield return null;
-
-            Assert.That(
-                es.currentSelectedGameObject,
-                Is.EqualTo(secondBtn),
-                "UGuiViewHost should restore the remembered selection when regaining focus."
+            Assert.IsFalse(coverObj.activeSelf);
+            Assert.IsTrue(view.IsCurrent());
+            Assert.AreSame(
+                secondBtn,
+                eventSystem.currentSelectedGameObject,
+                "UGuiSentinalView should restore the remembered selection when regaining focus."
             );
 
+            // SelectNothing clears selection while keeping the view focused.
             view.SelectNothing = true;
             yield return null;
-            Assert.That(es.currentSelectedGameObject, Is.Null);
-            Assert.That(host.HasFocusedElement, Is.False);
+            Assert.IsNull(eventSystem.currentSelectedGameObject);
+            Assert.IsTrue(view.IsCurrent());
 
-            view.Close();
-            yield return null;
-            Assert.That(viewObj.activeSelf, Is.False);
+            Object.DestroyImmediate(viewObj);
+            Object.DestroyImmediate(coverObj);
+            Object.DestroyImmediate(esObj);
+        }
+
+        private static GameObject CreateButton(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Button));
+            go.transform.SetParent(parent, false);
+            return go;
         }
     }
 }
-#endif

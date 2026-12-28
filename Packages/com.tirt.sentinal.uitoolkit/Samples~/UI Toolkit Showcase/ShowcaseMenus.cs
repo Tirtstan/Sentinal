@@ -25,18 +25,15 @@ namespace Sentinal.UIToolkit.Sample
 
         [Header("Views")]
         [SerializeField]
-        private SentinalView mainMenuView;
+        private UIToolkitSentinalView mainMenuView;
 
         [SerializeField]
-        private SentinalView optionsView;
+        private UIToolkitSentinalView optionsView;
 
         [SerializeField]
-        private SentinalView confirmQuitView;
+        private UIToolkitSentinalView confirmQuitView;
 
         private SentinalSettings previousSettings;
-        private UIToolkitViewHost mainMenuHost;
-        private UIToolkitViewHost optionsHost;
-        private UIToolkitViewHost confirmHost;
         private Label statusLabel;
 
         public event Action Changed;
@@ -56,13 +53,6 @@ namespace Sentinal.UIToolkit.Sample
                 previousSettings = SentinalSettings.CurrentOrNull;
                 SentinalSettings.Register(sampleSettings);
             }
-
-            if (mainMenuView != null)
-                mainMenuView.TryGetComponent(out mainMenuHost);
-            if (optionsView != null)
-                optionsView.TryGetComponent(out optionsHost);
-            if (confirmQuitView != null)
-                confirmQuitView.TryGetComponent(out confirmHost);
         }
 
         private void OnEnable()
@@ -73,22 +63,22 @@ namespace Sentinal.UIToolkit.Sample
                 Changed?.Invoke();
             }
 
-            if (mainMenuHost != null)
+            if (mainMenuView != null)
             {
-                mainMenuHost.RootReloaded += BindMainMenu;
-                BindMainMenu(mainMenuHost.RootElement);
+                mainMenuView.RootReloaded += BindMainMenu;
+                BindMainMenu(mainMenuView.RootElement);
             }
 
-            if (optionsHost != null)
+            if (optionsView != null)
             {
-                optionsHost.RootReloaded += BindOptions;
-                BindOptions(optionsHost.RootElement);
+                optionsView.RootReloaded += BindOptions;
+                BindOptions(optionsView.RootElement);
             }
 
-            if (confirmHost != null)
+            if (confirmQuitView != null)
             {
-                confirmHost.RootReloaded += BindConfirm;
-                BindConfirm(confirmHost.RootElement);
+                confirmQuitView.RootReloaded += BindConfirm;
+                BindConfirm(confirmQuitView.RootElement);
             }
         }
 
@@ -100,12 +90,12 @@ namespace Sentinal.UIToolkit.Sample
 
         private void OnDisable()
         {
-            if (mainMenuHost != null)
-                mainMenuHost.RootReloaded -= BindMainMenu;
-            if (optionsHost != null)
-                optionsHost.RootReloaded -= BindOptions;
-            if (confirmHost != null)
-                confirmHost.RootReloaded -= BindConfirm;
+            if (mainMenuView != null)
+                mainMenuView.RootReloaded -= BindMainMenu;
+            if (optionsView != null)
+                optionsView.RootReloaded -= BindOptions;
+            if (confirmQuitView != null)
+                confirmQuitView.RootReloaded -= BindConfirm;
 
             if (playerInput != null)
             {

@@ -5,41 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [8.0.1] - 2026-12-28
+## [8.0.0] - 2026-12-28
+
+A clean architectural split into UI-framework-agnostic Core plus symmetric **UI Toolkit** and **uGUI** packages, versioned in lockstep inside one monorepo (`?path=/Packages/com.tirt.sentinal*`), with single-component view inheritance (`UIToolkitSentinalView` and `UGuiSentinalView`).
 
 ### Added
 
-- **UI Toolkit Showcase sample (`com.tirt.sentinal.uitoolkit/Samples~/UI Toolkit Showcase`):** Self-contained Unity 6.7 `PanelRenderer` scene demonstrating per-layer `PanelSettings` focus isolation, `UIToolkitViewHost`, `VisualElementTransition`, `EditGatedTextField`, and `SpinnerElement`.
+- **Symmetric package split:**
+  - `Packages/com.tirt.sentinal` (`com.tirt.sentinal`, Unity 6.3+): UI-framework-agnostic core (`SentinalView`, `SentinalViewRouter`, layers, Back chains, `UIAuthority`, `PlayerInputMaps`, `ViewDismissalInputHandler`, `OpenViewOnAction`, `ISentinalTabContainer`, Monitor & unified `SentinalViewEditor`) with zero uGUI/TextMeshPro/Addressables hard dependencies.
+  - `Packages/com.tirt.sentinal.uitoolkit` (`com.tirt.sentinal.uitoolkit`, Unity 6.7+): single-component `UIToolkitSentinalView : SentinalView`, `UIToolkitFocusScope`, `PanelEventSystemBridge`, `VisualElementTransition`, `UIToolkitTabbedView`, `UIToolkitActionShortcut`, `UIToolkitViewLink`, `IEditModeElement`, `EditGatedTextField`, `SpinnerElement`, and the **UI Toolkit Showcase** sample (`Samples~/UI Toolkit Showcase`).
+  - `Packages/com.tirt.sentinal.ugui` (`com.tirt.sentinal.ugui`, Unity 6.3+): single-component `UGuiSentinalView : SentinalView`, `CanvasGroupFade`, `TabbedView`, `ViewLink`, `InputActionButton`, `DisplayInputString`, `PromptedTextField`, and the **Layers and local players** sample (`Samples~/Polish`).
+- `EditGatedTextField` (`[UxmlElement]` logic-only `TextField` implementing `IEditModeElement`) owning submit-to-edit, full-selection entry, single-owner Enter confirm, and Back cancel/revert without host tree crawling.
+- Structural per-layer focus isolation for UI Toolkit: views on dedicated `PanelSettings` isolate navigation cleanly via `PanelEventHandler` without rewriting `focusable` on background elements; shared-panel sub-views continue to suppress background containers automatically.
+- `ISentinalTabContainer` implemented by both `TabbedView` and `UIToolkitTabbedView` so Sentinal Monitor and inspectors display tab strips identically across both backends.
+- Unified `SentinalViewEditor` (`editorForChildClasses: true`) with subclass status hooks (`UGuiSentinalViewEditor`, `UIToolkitSentinalViewEditor`) and actionable warnings when a bare `SentinalView` sits under a `Canvas` or alongside a `PanelRenderer`.
+- `SentinalSettings.CurrentOrNull` for non-logging settings inspection (fixes test fixtures in projects without preloaded settings).
+
+### Changed
+
+- Collapsed `SentinalView` + view hosts into single-component inheritance (`SentinalView` base class with `protected virtual` lifecycle and presentation hooks; sealed `UGuiSentinalView` and `UIToolkitSentinalView` subclasses). Removed `ISentinalViewPresentation`.
+- Split UI Toolkit presentation into focused units (`UIToolkitSentinalView`, `UIToolkitFocusScope`, `PanelEventSystemBridge`), removing `TextField` crawling, frame-count timing hacks, and hardcoded keyboard checks.
+- Simplified `SpinnerElement` (`BaseField<int>`, `IEditModeElement`) around `value` + `ChangeEvent<int>` + `OptionsList` / `Choices` / `SetOptions`, with configurable `PrevText`/`NextText` attributes and pending-index preservation.
+- Removed `GameObject firstSelected` and direct `EventSystem` code from base `SentinalView` (owned by `UGuiSentinalView`).
 
 ### Fixed
 
 - Added `"Unity.Addressables"` and `"Unity.ResourceManager"` assembly references to `tirt.sentinal.asmdef` so projects with `com.unity.addressables` installed compile cleanly when `SENTINAL_ADDRESSABLES` is defined.
 - Fixed `"Unity.ugui"` typo to `"UnityEngine.UI"` in `tirt.sentinal.InputSystem.asmdef` for `SENTINAL_EVENTSYSTEM`.
 
-## [8.0.0] - 2026-12-28
-
-A clean architectural split into UI-framework-agnostic Core plus symmetric uGUI and Unity 6.7+ UI Toolkit adapter packages, versioned in lockstep inside one monorepo (`?path=/Packages/com.tirt.sentinal*`).
-
-### Added
-
-- **Symmetric package split:**
-  - `Packages/com.tirt.sentinal` (`com.tirt.sentinal`, Unity 6.3+): UI-framework-agnostic core (`SentinalView`, `SentinalViewRouter`, layers, Back chains, `UIAuthority`, `PlayerInputMaps`, `ViewDismissalInputHandler`, `OpenViewOnAction`, `ISentinalViewPresentation`, `ISentinalTabContainer`, Monitor & Inspectors) with zero uGUI/TextMeshPro/Addressables hard dependencies.
-  - `Packages/com.tirt.sentinal.ugui` (`com.tirt.sentinal.ugui`, Unity 6.3+): symmetric uGUI presentation adapter (`UGuiViewHost`), `CanvasGroupFade`, `TabbedView`, `ViewLink`, `InputActionButton`, `DisplayInputString`, `PromptedTextField`, and uGUI inspectors/sample.
-  - `Packages/com.tirt.sentinal.uitoolkit` (`com.tirt.sentinal.uitoolkit`, Unity 6.7+): streamlined UI Toolkit presentation adapter (`UIToolkitViewHost`, `UIToolkitFocusScope`, `PanelEventSystemBridge`, `VisualElementTransition`, `UIToolkitTabbedView`, `UIToolkitActionShortcut`, `UIToolkitViewLink`), `IEditModeElement`, `EditGatedTextField`, and `SpinnerElement`.
-- `EditGatedTextField` (`[UxmlElement]` logic-only `TextField` implementing `IEditModeElement`) owning submit-to-edit, full-selection entry, single-owner Enter confirm, and Back cancel/revert without host tree crawling.
-- Structural per-layer focus isolation: views on dedicated `PanelSettings` isolate navigation cleanly via `PanelEventHandler` without rewriting `focusable` on background elements; shared-panel sub-views continue to suppress background containers automatically.
-- `ISentinalTabContainer` implemented by both `TabbedView` and `UIToolkitTabbedView` so Sentinal Monitor and inspectors display tab strips identically across both backends.
-- `SentinalSettings.CurrentOrNull` for non-logging settings inspection (fixes test fixtures in projects without preloaded settings).
-
-### Changed
-
-- Split `UIToolkitViewHost` into three focused units (`UIToolkitViewHost`, `UIToolkitFocusScope`, `PanelEventSystemBridge`), removing `TextField` crawling, frame-count timing hacks, and hardcoded keyboard checks.
-- Simplified `SpinnerElement` (`BaseField<int>`, `IEditModeElement`) around `value` + `ChangeEvent<int>` + `OptionsList` / `Choices` / `SetOptions`, with configurable `PrevText`/`NextText` attributes and pending-index preservation.
-- Removed `GameObject firstSelected` and direct `EventSystem` code from `SentinalView` (moved into `UGuiViewHost`).
-
 ### Removed
 
-- Removed general MVVM helpers (`BindableViewModel`, `UIToolkitViewPresenter`, `ClickCommandBinding`, `UssClassBinding`, `OptionList`) from Sentinal so Sentinal stays focused on layered view routing, focus, Back, tabs, transitions, action maps, and UI authority.
+- Removed general MVVM helpers (`BindableViewModel`, `UIToolkitViewPresenter`, `ClickCommandBinding`, `UssClassBinding`, `OptionList`) from Sentinal — moved to the standalone [Tirtstan/UIToolkit-MVVM](https://github.com/Tirtstan/UIToolkit-MVVM) companion package so Sentinal stays focused on layered view routing, focus, Back, tabs, transitions, action maps, and UI authority.
 
 ## [7.0.0] - 2026-12-26
 

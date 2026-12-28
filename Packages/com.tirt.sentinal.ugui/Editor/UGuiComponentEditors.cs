@@ -1,7 +1,6 @@
 using System;
 using Sentinal.Editor;
 using UnityEditor;
-using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Sentinal.UGui.Editor
@@ -25,16 +24,23 @@ namespace Sentinal.UGui.Editor
         }
     }
 
-    [CustomEditor(typeof(UGuiViewHost)), CanEditMultipleObjects]
-    public sealed class UGuiViewHostEditor : SentinalComponentEditor
+    [CustomEditor(typeof(UGuiSentinalView)), CanEditMultipleObjects]
+    public sealed class UGuiSentinalViewEditor : SentinalViewEditor
     {
-        protected override Action CreateStatus(VisualElement strip, StatusFact state)
+        protected override Action CreateExtraStatus(VisualElement strip)
         {
             var first = new StatusFact(strip, "First");
             return () =>
             {
-                var host = (UGuiViewHost)target;
-                first.Set(host.FirstSelected != null ? null : "None", target: host.FirstSelected);
+                if (target == null || serializedObject.isEditingMultipleObjects)
+                {
+                    first.EnableInClassList("sentinal-hidden", true);
+                    return;
+                }
+
+                first.EnableInClassList("sentinal-hidden", false);
+                var view = (UGuiSentinalView)target;
+                first.Set(view.FirstSelected != null ? null : "None", target: view.FirstSelected);
             };
         }
     }

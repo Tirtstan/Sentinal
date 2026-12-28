@@ -20,12 +20,12 @@ namespace Sentinal
     }
 
     /// <summary>
-    /// A menu, screen, popup or panel. A top-level view follows the rules of its layer (Project Settings › Sentinal);
-    /// a view nested inside another view belongs to that view's window. Open and close it with
-    /// <see cref="Open"/>/<see cref="Close"/>, never by toggling the GameObject.
+    /// A menu, screen, popup or panel. Use <c>UIToolkitSentinalView</c> for UI Toolkit panels,
+    /// <c>UGuiSentinalView</c> for uGUI canvases, or this base class directly for GameObject-only views.
+    /// Open and close it with <see cref="Open"/>/<see cref="Close"/>, never by toggling the GameObject.
     /// </summary>
     [AddComponentMenu("Sentinal/Sentinal View"), DisallowMultipleComponent]
-    public sealed class SentinalView : MonoBehaviour
+    public class SentinalView : MonoBehaviour
     {
         [Header("Identity")]
         [SerializeField]
@@ -72,8 +72,6 @@ namespace Sentinal
         private bool reportedDirectToggle;
         private ViewTransition transition;
         private bool transitionResolved;
-        private ISentinalViewPresentation presentation;
-        private bool presentationResolved;
         private CancellationTokenSource transitionCancellation;
         private PlayerInput owner;
         private PlayerInput inputPlayer;
@@ -172,30 +170,23 @@ namespace Sentinal
         /// <summary>Opening or open: on screen and able to take focus.</summary>
         public bool IsShown => state is ViewState.Opening or ViewState.Open;
 
-        public bool IsActive
-        {
-            get
-            {
-                ISentinalViewPresentation host = ResolvePresentation();
-                return host != null ? host.IsPresentationActive : gameObject.activeInHierarchy;
-            }
-        }
+        /// <summary>True when this view's presentation is currently visible and active in the hierarchy.</summary>
+        public virtual bool IsActive => gameObject.activeInHierarchy;
 
-        /// <summary>True when a presentation adapter reports active text input inside this view.</summary>
-        public bool IsEditingText
-        {
-            get
-            {
-                ISentinalViewPresentation host = ResolvePresentation();
-                return host != null && host.IsEditingText();
-            }
-        }
+        /// <summary>True when this view manages visibility by toggling <see cref="GameObject.SetActive"/>.</summary>
+        protected virtual bool UsesGameObjectActivation => true;
 
-        /// <summary>True when this view delegates visibility and focus to a sibling presentation adapter.</summary>
-        public bool HasCustomPresentation => ResolvePresentation() != null;
+        /// <summary>True when a control inside this view currently holds focus/selection.</summary>
+        public virtual bool HasFocusedElement => true;
 
-        /// <summary>The sibling presentation adapter, if one is attached.</summary>
-        public ISentinalViewPresentation Presentation => ResolvePresentation();
+        /// <summary>True when an editable text control inside this view currently has focus.</summary>
+        public virtual bool IsEditingText => false;
+
+        /// <summary>True when an edit-gated control inside this view is actively editing (Back cancels it first).</summary>
+        public virtual bool HasActiveEdit => IsEditingText;
+
+        /// <summary>Cancels an active inline edit inside this view. Returns true if an edit was cancelled.</summary>
+        public virtual bool TryCancelEditing() => false;
 
         /// <summary>True when closing now would play an out-animation (nested views stay visible inside it).</summary>
         internal bool WillAnimateClose =>
@@ -341,8 +332,7 @@ namespace Sentinal
             if (IsPlayerView)
                 return;
 
-            ISentinalViewPresentation host = ResolvePresentation();
-            host?.ApplyFocus(rememberLastSelected, selectNothing);
+            ApplyFocus(rememberLastSelected, selectNothing);
         }
 
         internal void SaveLastSelection()
@@ -350,16 +340,26 @@ namespace Sentinal
             if (IsPlayerView || !rememberLastSelected)
                 return;
 
-            ISentinalViewPresentation host = ResolvePresentation();
-            host?.SaveFocus();
+            SaveFocus();
         }
 
-        internal void ApplySortOrder(int layerOrder)
+        internal void ApplySortOrder(int layerOrder) => OnApplySortOrder(layerOrder);
+
+        /// <summary>Backend hook: show or hide this view's presentation.</summary>
+        protected virtual void ApplyVisible(bool visible)
         {
-            ISentinalViewPresentation host = ResolvePresentation();
-            if (host != null)
-                host.SetSortOrder(layerOrder);
+            if (gameObject.activeSelf != visible)
+                gameObject.SetActive(visible);
         }
+
+        /// <summary>Backend hook: apply initial, remembered, or empty focus/selection.</summary>
+        protected virtual void ApplyFocus(bool rememberLast, bool selectNothing) { }
+
+        /// <summary>Backend hook: remember the currently focused/selected control before losing focus.</summary>
+        protected virtual void SaveFocus() { }
+
+        /// <summary>Backend hook: sync rendering sort order from Sentinal's layer stacking index.</summary>
+        protected virtual void OnApplySortOrder(int layerOrder) { }
 
         internal void MarkSeen() => seen = true;
 
@@ -458,10 +458,7 @@ namespace Sentinal
             if (state != ViewState.Closed)
                 return;
 
-            ISentinalViewPresentation host = ResolvePresentation();
-            if (host != null)
-                SetActiveFromSentinal(false);
-            else if (gameObject.activeSelf)
+            if (!UsesGameObjectActivation || gameObject.activeSelf)
                 SetActiveFromSentinal(false);
         }
 
@@ -574,32 +571,13 @@ namespace Sentinal
 
         private void SetActiveFromSentinal(bool active)
         {
-            ISentinalViewPresentation host = ResolvePresentation();
-            if (host != null)
-            {
-                changingActivation = true;
-                try
-                {
-                    if (active && !host.UsesGameObjectActivation && !gameObject.activeSelf)
-                        gameObject.SetActive(true);
-
-                    host.SetVisible(active);
-                }
-                finally
-                {
-                    changingActivation = false;
-                }
-
-                return;
-            }
-
-            if (gameObject.activeSelf == active)
-                return;
-
             changingActivation = true;
             try
             {
-                gameObject.SetActive(active);
+                if (active && !UsesGameObjectActivation && !gameObject.activeSelf)
+                    gameObject.SetActive(true);
+
+                ApplyVisible(active);
             }
             finally
             {
@@ -618,26 +596,14 @@ namespace Sentinal
             return transition;
         }
 
-        internal ISentinalViewPresentation ResolvePresentation()
-        {
-            if (!presentationResolved || (presentation is UnityEngine.Object obj && obj == null))
-            {
-                TryGetComponent(out presentation);
-                presentationResolved = true;
-            }
-
-            return presentation;
-        }
-
-        private void Awake()
+        protected virtual void Awake()
         {
             ResolveTransition();
-            ResolvePresentation();
             if (address != null)
                 ViewAddressRegistry.Register(address, this);
         }
 
-        private void OnEnable()
+        protected virtual void OnEnable()
         {
             if (address != null)
                 ViewAddressRegistry.Register(address, this);
@@ -645,6 +611,8 @@ namespace Sentinal
             if (changingActivation)
                 return;
 
+            // Load-bearing: BeginOpen sets state = Opening before activating, so views opened from code
+            // do not re-enter auto-open here.
             if (state != ViewState.Closed)
             {
                 // A parent was switched back on; this view's state is unchanged.
@@ -652,10 +620,9 @@ namespace Sentinal
                 return;
             }
 
-            // Views whose presentation host keeps the GameObject active while closed (e.g. DisplayStyle mode)
-            // control visibility via the adapter instead of auto-opening on enable.
-            ISentinalViewPresentation host = ResolvePresentation();
-            if (host != null && !host.UsesGameObjectActivation)
+            // Views that keep the GameObject active while closed (e.g. DisplayStyle mode) control
+            // visibility through ApplyVisible instead of auto-opening on GameObject enable.
+            if (!UsesGameObjectActivation)
                 return;
 
             if (seen)
@@ -666,7 +633,7 @@ namespace Sentinal
             SentinalViewRouter.Open(this);
         }
 
-        private void OnDisable()
+        protected virtual void OnDisable()
         {
             if (changingActivation || isQuitting)
                 return;
@@ -694,11 +661,11 @@ namespace Sentinal
             );
         }
 
-        private void OnTransformParentChanged() => parentResolved = false;
+        protected virtual void OnTransformParentChanged() => parentResolved = false;
 
-        private void OnApplicationQuit() => isQuitting = true;
+        protected virtual void OnApplicationQuit() => isQuitting = true;
 
-        private void OnDestroy()
+        protected virtual void OnDestroy()
         {
             if (address != null)
                 ViewAddressRegistry.Unregister(address, this);

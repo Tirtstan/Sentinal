@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace Sentinal.UIToolkit
 {
-    /// <summary>How <see cref="UIToolkitViewHost"/> hides and reveals its visual tree.</summary>
+    /// <summary>How <see cref="UIToolkitSentinalView"/> hides and reveals its visual tree.</summary>
     public enum UIToolkitVisibilityMode
     {
         [Tooltip(
@@ -19,20 +19,18 @@ namespace Sentinal.UIToolkit
     }
 
     /// <summary>
-    /// Slim Unity 6.7+ UI Toolkit presentation adapter for a <see cref="SentinalView"/> built on
-    /// <see cref="PanelRenderer"/> and <see cref="PanelRenderer.VersionedUIReloadCallback"/>.
-    /// Owns panel/container binding, visibility, and sorting order; delegates focus management to
-    /// <see cref="UIToolkitFocusScope"/> and modal edit checks to <see cref="IEditModeElement"/> controls.
+    /// Unity 6.7+ UI Toolkit <see cref="SentinalView"/> subclass built on <see cref="PanelRenderer"/> and
+    /// <see cref="PanelRenderer.VersionedUIReloadCallback"/>. Owns panel/container binding, visibility, and sorting
+    /// order; delegates focus management to <see cref="UIToolkitFocusScope"/> and modal edit checks to
+    /// <see cref="IEditModeElement"/> controls — all in one component.
     /// </summary>
-    [AddComponentMenu("Sentinal/UI Toolkit/UI Toolkit View Host")]
-    [RequireComponent(typeof(SentinalView))]
-    [DisallowMultipleComponent]
+    [AddComponentMenu("Sentinal/UI Toolkit/UI Toolkit Sentinal View")]
     [NoAutoStaticsCleanup]
-    public sealed class UIToolkitViewHost : MonoBehaviour, ISentinalViewPresentation
+    public sealed class UIToolkitSentinalView : SentinalView
     {
-        private static readonly HashSet<UIToolkitViewHost> ActiveHosts = new();
+        private static readonly HashSet<UIToolkitSentinalView> ActiveViews = new();
 
-        [Header("Panel")]
+        [Header("UI Toolkit Panel")]
         [SerializeField]
         [Tooltip("PanelRenderer hosting this view. Resolves on this GameObject when omitted.")]
         private PanelRenderer panelRenderer;
@@ -49,7 +47,7 @@ namespace Sentinal.UIToolkit
         [Tooltip("DisplayStyle preserves live bindings and scroll state; RendererEnable toggles PanelRenderer.enabled.")]
         private UIToolkitVisibilityMode visibilityMode = UIToolkitVisibilityMode.DisplayStyle;
 
-        [Header("Focus")]
+        [Header("UI Toolkit Focus")]
         [SerializeField]
         [Tooltip("Optional Unity 6.7 VisualElementReference focused when this view gains focus.")]
         private VisualElementReference firstSelectedElement = new();
@@ -66,7 +64,7 @@ namespace Sentinal.UIToolkit
         [Tooltip("Keep keyboard/gamepad focus inside this view while it is the active focused view.")]
         private bool trapFocus = true;
 
-        [Header("Sorting")]
+        [Header("Panel Sorting")]
         [SerializeField]
         [Tooltip("Sync PanelRenderer.sortingOrder from Sentinal's layer stacking order (top-level views only).")]
         private bool syncSortingOrderWithLayer;
@@ -84,7 +82,6 @@ namespace Sentinal.UIToolkit
         private readonly VisualElementReferenceTracker containerRefTracker = new();
         private readonly VisualElementReferenceTracker firstSelectedRefTracker = new();
 
-        private SentinalView view;
         private PanelRenderer subscribedRenderer;
         private VisualElement panelRoot;
         private VisualElement boundRoot;
@@ -122,7 +119,9 @@ namespace Sentinal.UIToolkit
             set => syncSortingOrderWithLayer = value;
         }
 
-        public bool IsPresentationActive
+        protected override bool UsesGameObjectActivation => false;
+
+        public override bool IsActive
         {
             get
             {
@@ -141,11 +140,27 @@ namespace Sentinal.UIToolkit
             }
         }
 
-        public bool HasFocusedElement => focusScope.HasFocusedElement();
+        public override bool HasFocusedElement => focusScope.HasFocusedElement();
 
-        public bool HasActiveEdit => FindActiveEditElement() != null || IsEditingText();
+        public override bool IsEditingText
+        {
+            get
+            {
+                VisualElement focused = GetFocusedElementInScope();
+                if (focused == null)
+                    return false;
 
-        /// <summary>Configures this host from code or tests before opening its view.</summary>
+                IEditModeElement editElement = FindEditModeAncestor(focused);
+                if (editElement is TextField)
+                    return editElement.IsEditing;
+
+                return IsEditableTextTarget(focused);
+            }
+        }
+
+        public override bool HasActiveEdit => FindActiveEditElement() != null || IsEditingText;
+
+        /// <summary>Configures this view from code or tests before opening.</summary>
         public void Configure(
             PanelRenderer renderer,
             string containerName = "",
@@ -164,7 +179,17 @@ namespace Sentinal.UIToolkit
                 RegisterReloadCallback();
         }
 
-        public void SetVisible(bool visible)
+        public override bool TryCancelEditing()
+        {
+            IEditModeElement editElement = FindActiveEditElement();
+            if (editElement == null)
+                return false;
+
+            editElement.CancelEdit();
+            return true;
+        }
+
+        protected override void ApplyVisible(bool visible)
         {
             visibleState = visible;
             initialSyncDone = true;
@@ -197,7 +222,7 @@ namespace Sentinal.UIToolkit
             SyncSharedPanelFocusIsolation();
         }
 
-        public void ApplyFocus(bool rememberLast, bool selectNothing)
+        protected override void ApplyFocus(bool rememberLast, bool selectNothing)
         {
             SyncSharedPanelFocusIsolation();
 
@@ -211,32 +236,9 @@ namespace Sentinal.UIToolkit
             focusScope.ApplyFocus(ResolveFirstSelected(root), autoSelectFirstFocusable, rememberLast, selectNothing);
         }
 
-        public void SaveFocus() => focusScope.SaveFocus();
+        protected override void SaveFocus() => focusScope.SaveFocus();
 
-        public bool IsEditingText()
-        {
-            VisualElement focused = GetFocusedElementInScope();
-            if (focused == null)
-                return false;
-
-            IEditModeElement editElement = FindEditModeAncestor(focused);
-            if (editElement is TextField)
-                return editElement.IsEditing;
-
-            return IsEditableTextTarget(focused);
-        }
-
-        public bool TryCancelEditing()
-        {
-            IEditModeElement editElement = FindActiveEditElement();
-            if (editElement == null)
-                return false;
-
-            editElement.CancelEdit();
-            return true;
-        }
-
-        public void SetSortOrder(int layerOrder)
+        protected override void OnApplySortOrder(int layerOrder)
         {
             if (!syncSortingOrderWithLayer || HasContainerTarget())
                 return;
@@ -247,39 +249,42 @@ namespace Sentinal.UIToolkit
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => ActiveHosts.Clear();
+        private static void ResetStatics() => ActiveViews.Clear();
 
-        private void Awake()
+        protected override void Awake()
         {
-            TryGetComponent(out view);
             focusScope.Configure(
                 scopeRootResolver: ResolveFocusScopeRoot,
-                activeViewFocusedCheck: () => view != null && SentinalViewRouter.IsFocusWithin(view),
+                activeViewFocusedCheck: () => SentinalViewRouter.IsFocusWithin(this),
                 trapEnabledCheck: () => trapFocus,
                 viewVisibleCheck: () => visibleState,
                 recoverFocusAction: () =>
                 {
-                    if (view != null && !view.SelectNothing)
-                        ApplyFocus(view.RememberLastSelected, selectNothing: false);
+                    if (!SelectNothing)
+                        ApplyFocus(RememberLastSelected, selectNothing: false);
                 }
             );
+            base.Awake();
         }
 
-        private void OnEnable()
+        protected override void OnEnable()
         {
-            ActiveHosts.Add(this);
+            ActiveViews.Add(this);
             containerRefTracker.Bind(containerElement, _ => RebindCurrentRoot());
             firstSelectedRefTracker.Bind(firstSelectedElement);
             SentinalViewRouter.OnSwitch += HandleViewSwitch;
             RegisterReloadCallback();
 
-            if (!initialSyncDone && view != null && view.State == ViewState.Closed)
-                SetVisible(false);
+            // Hide initial authored tree directly (without base activation guard) before base.OnEnable().
+            if (!initialSyncDone && State == ViewState.Closed)
+                ApplyVisible(false);
+
+            base.OnEnable();
         }
 
-        private void OnDisable()
+        protected override void OnDisable()
         {
-            ActiveHosts.Remove(this);
+            ActiveViews.Remove(this);
             SentinalViewRouter.OnSwitch -= HandleViewSwitch;
             containerRefTracker.Unbind();
             firstSelectedRefTracker.Unbind();
@@ -288,6 +293,7 @@ namespace Sentinal.UIToolkit
             boundRoot = null;
             panelRoot = null;
             lastReloadVersion = -1;
+            base.OnDisable();
         }
 
         private void HandleViewSwitch(SentinalView previous, SentinalView current) => SyncSharedPanelFocusIsolation();
@@ -315,8 +321,8 @@ namespace Sentinal.UIToolkit
             RootReloaded?.Invoke(root);
             SyncSharedPanelFocusIsolation();
 
-            if (visibleState && view != null && view.IsCurrent())
-                ApplyFocus(view.RememberLastSelected, view.SelectNothing);
+            if (visibleState && IsCurrent())
+                ApplyFocus(RememberLastSelected, SelectNothing);
         }
 
         private void BindRoot(VisualElement root)
@@ -330,16 +336,15 @@ namespace Sentinal.UIToolkit
             bool sharesPanelWithFocused = false;
             IPanel myPanel = panelRoot?.panel;
 
-            if (visibleState && myPanel != null && view != null && !SentinalViewRouter.IsFocusWithin(view))
+            if (visibleState && myPanel != null && !SentinalViewRouter.IsFocusWithin(this))
             {
-                foreach (UIToolkitViewHost other in ActiveHosts)
+                foreach (UIToolkitSentinalView other in ActiveViews)
                 {
                     if (
                         other != this
                         && other.visibleState
                         && other.panelRoot?.panel == myPanel
-                        && other.view != null
-                        && SentinalViewRouter.IsFocusWithin(other.view)
+                        && SentinalViewRouter.IsFocusWithin(other)
                     )
                     {
                         sharesPanelWithFocused = true;
@@ -392,7 +397,7 @@ namespace Sentinal.UIToolkit
             if (logIfMissing)
             {
                 Debug.LogError(
-                    $"[Sentinal] {name} ({nameof(UIToolkitViewHost)}) expected a {nameof(PanelRenderer)} assigned or on the same GameObject; actual: none.",
+                    $"[Sentinal] {name} ({nameof(UIToolkitSentinalView)}) expected a {nameof(PanelRenderer)} assigned or on the same GameObject; actual: none.",
                     this
                 );
             }
@@ -415,9 +420,9 @@ namespace Sentinal.UIToolkit
 
         private VisualElement ResolveFocusScopeRoot()
         {
-            if (view != null && view.IsTab && view.Parent != null && view.Parent.TryGetComponent(out UIToolkitViewHost parentHost))
+            if (IsTab && Parent is UIToolkitSentinalView parentView)
             {
-                VisualElement parentRoot = parentHost.ResolveRootElement();
+                VisualElement parentRoot = parentView.ResolveRootElement();
                 if (parentRoot != null)
                     return parentRoot;
             }

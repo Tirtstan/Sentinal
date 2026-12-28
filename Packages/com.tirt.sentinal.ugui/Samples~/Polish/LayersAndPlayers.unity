@@ -341,9 +341,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 120315757}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4bd159d864e25944b97261e388cd4069, type: 3}
+  m_Script: {fileID: 11500000, guid: ba226e57fb1ab4381b6eb867c7167edd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: tirt.sentinal::Sentinal.SentinalView
+  m_EditorClassIdentifier: tirt.sentinal.UGui::Sentinal.UGui.UGuiSentinalView
   address: {fileID: 0}
   layer:
     id: 9003
@@ -900,9 +900,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 465034186}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4bd159d864e25944b97261e388cd4069, type: 3}
+  m_Script: {fileID: 11500000, guid: ba226e57fb1ab4381b6eb867c7167edd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: tirt.sentinal::Sentinal.SentinalView
+  m_EditorClassIdentifier: tirt.sentinal.UGui::Sentinal.UGui.UGuiSentinalView
   address: {fileID: 0}
   layer:
     id: 0
@@ -1876,9 +1876,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1115076286}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4bd159d864e25944b97261e388cd4069, type: 3}
+  m_Script: {fileID: 11500000, guid: ba226e57fb1ab4381b6eb867c7167edd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: tirt.sentinal::Sentinal.SentinalView
+  m_EditorClassIdentifier: tirt.sentinal.UGui::Sentinal.UGui.UGuiSentinalView
   address: {fileID: 0}
   layer:
     id: 9001
@@ -1998,9 +1998,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1365596112}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4bd159d864e25944b97261e388cd4069, type: 3}
+  m_Script: {fileID: 11500000, guid: ba226e57fb1ab4381b6eb867c7167edd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: tirt.sentinal::Sentinal.SentinalView
+  m_EditorClassIdentifier: tirt.sentinal.UGui::Sentinal.UGui.UGuiSentinalView
   address: {fileID: 0}
   layer:
     id: 9002
@@ -2113,9 +2113,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1689764208}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4bd159d864e25944b97261e388cd4069, type: 3}
+  m_Script: {fileID: 11500000, guid: ba226e57fb1ab4381b6eb867c7167edd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: tirt.sentinal::Sentinal.SentinalView
+  m_EditorClassIdentifier: tirt.sentinal.UGui::Sentinal.UGui.UGuiSentinalView
   address: {fileID: 0}
   layer:
     id: 9004
@@ -3218,9 +3218,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 2126698779}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4bd159d864e25944b97261e388cd4069, type: 3}
+  m_Script: {fileID: 11500000, guid: ba226e57fb1ab4381b6eb867c7167edd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: tirt.sentinal::Sentinal.SentinalView
+  m_EditorClassIdentifier: tirt.sentinal.UGui::Sentinal.UGui.UGuiSentinalView
   address: {fileID: 0}
   layer:
     id: 0
@@ -3350,9 +3350,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 2134242518}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4bd159d864e25944b97261e388cd4069, type: 3}
+  m_Script: {fileID: 11500000, guid: ba226e57fb1ab4381b6eb867c7167edd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: tirt.sentinal::Sentinal.SentinalView
+  m_EditorClassIdentifier: tirt.sentinal.UGui::Sentinal.UGui.UGuiSentinalView
   address: {fileID: 0}
   layer:
     id: 9004
