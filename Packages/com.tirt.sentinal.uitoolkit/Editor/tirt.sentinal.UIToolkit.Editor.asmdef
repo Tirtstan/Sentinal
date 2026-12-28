@@ -1,0 +1,21 @@
+{
+    "name": "tirt.sentinal.UIToolkit.Editor",
+    "rootNamespace": "Sentinal.UIToolkit.Editor",
+    "references": [
+        "tirt.sentinal",
+        "tirt.sentinal.Editor",
+        "tirt.sentinal.InputSystem",
+        "tirt.sentinal.UIToolkit"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "defineConstraints": [
+        "ENABLE_INPUT_SYSTEM"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,22 @@
+{
+    "name": "tirt.sentinal.Tests.PlayMode",
+    "rootNamespace": "Sentinal.Tests",
+    "references": [
+        "tirt.sentinal",
+        "tirt.sentinal.InputSystem",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}

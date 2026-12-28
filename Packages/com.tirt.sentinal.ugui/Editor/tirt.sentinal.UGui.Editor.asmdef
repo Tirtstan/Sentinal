@@ -1,0 +1,21 @@
+{
+    "name": "tirt.sentinal.UGui.Editor",
+    "rootNamespace": "Sentinal.UGui.Editor",
+    "references": [
+        "tirt.sentinal",
+        "tirt.sentinal.Editor",
+        "tirt.sentinal.InputSystem",
+        "tirt.sentinal.UGui",
+        "Unity.ugui",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
