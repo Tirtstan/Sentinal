@@ -1,0 +1,27 @@
+{
+    "name": "tirt.sentinal.UIToolkit.Tests.PlayMode",
+    "rootNamespace": "Sentinal.UIToolkit.Tests",
+    "references": [
+        "tirt.sentinal",
+        "tirt.sentinal.InputSystem",
+        "tirt.sentinal.UIToolkit",
+        "tirt.sentinal.Tests.PlayMode",
+        "Unity.ugui",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "ENABLE_INPUT_SYSTEM"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}

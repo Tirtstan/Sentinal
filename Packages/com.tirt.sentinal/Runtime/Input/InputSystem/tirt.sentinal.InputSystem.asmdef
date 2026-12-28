@@ -1,0 +1,24 @@
+{
+    "name": "tirt.sentinal.InputSystem",
+    "rootNamespace": "Sentinal",
+    "references": [
+        "tirt.sentinal",
+        "Unity.InputSystem",
+        "Unity.ugui"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "defineConstraints": [
+        "ENABLE_INPUT_SYSTEM"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.ugui",
+            "expression": "",
+            "define": "SENTINAL_EVENTSYSTEM"
+        }
+    ],
+    "noEngineReferences": false
+}

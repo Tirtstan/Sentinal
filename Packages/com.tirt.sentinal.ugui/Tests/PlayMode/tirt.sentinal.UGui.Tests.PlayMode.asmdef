@@ -1,0 +1,25 @@
+{
+    "name": "tirt.sentinal.UGui.Tests.PlayMode",
+    "rootNamespace": "Sentinal.UGui.Tests",
+    "references": [
+        "tirt.sentinal",
+        "tirt.sentinal.InputSystem",
+        "tirt.sentinal.UGui",
+        "tirt.sentinal.Tests.PlayMode",
+        "Unity.ugui",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}

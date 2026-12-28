@@ -11,7 +11,7 @@ Back follows the view hierarchy, focus follows the layers, and each local player
 
 <p align="center">
   <img alt="Unity 6.3+" src="https://img.shields.io/badge/Unity-6.3%2B-black?logo=unity">
-  <img alt="Version 6.0.0" src="https://img.shields.io/badge/version-6.0.0-2f8f83">
+  <img alt="Version 8.0.0" src="https://img.shields.io/badge/version-8.0.0-2f8f83">
   <img alt="Input System" src="https://img.shields.io/badge/Input%20System-required-5b6ee1">
   <a href="LICENSE.md"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-lightgrey"></a>
 </p>
@@ -25,24 +25,37 @@ Back follows the view hierarchy, focus follows the layers, and each local player
 Most menu code ends up answering the same questions over and over. What's on top? What does Back close? Who is allowed to press buttons right now? Sentinal answers them once, in **Project Settings**, so your menus don't have to.
 
 - **Layers instead of priorities.** List layers such as Dialogs, Pause, Main menu and Match HUD top to bottom, front to back. Each layer decides what happens to other views on that same layer, what Back does, and whose input moves to UI.
-- **One component per menu.** Add a `SentinalView`, choose a layer, and set its initial selection. Set Input Delay on the individual view when it needs protection from button presses as it opens.
-- **Back that follows the hierarchy.** Popups close first, tabs hand Back to their window, and windows close or ignore Back based on their layer. Custom logic plugs in with `IBackHandler`.
+- **Core + symmetric adapters.** Core (`com.tirt.sentinal`) is UI-framework-agnostic. Pick `com.tirt.sentinal.uitoolkit` (Unity 6.7+) or `com.tirt.sentinal.ugui` (Unity 6.3+), or install both side by side.
+- **One component per menu.** Add a `SentinalView`, choose a layer, and pair it with a `UIToolkitViewHost` or `UGuiViewHost` for presentation and focus. Set Input Delay on the individual view when it needs protection from button presses as it opens.
+- **Back that follows the hierarchy.** Popups close first, active edit controls cancel before closing a view, tabs hand Back to their window, and windows close or ignore Back based on their layer. Custom logic plugs in with `IBackHandler`.
 - **Local multiplayer.** Player layers give every local player their own menu stack. `UIAuthority` decides which player drives the shared menus.
 - **One owner for action maps.** `PlayerInputMaps` moves players between gameplay and UI maps based on what's open.
-- **Async open and close.** `OpenAsync` / `CloseAsync` with cancellable transitions. `CanvasGroupFade` is included.
+- **Async open and close.** `OpenAsync` / `CloseAsync` with cancellable transitions (`VisualElementTransition` for UI Toolkit, `CanvasGroupFade` for uGUI).
 - **A live Monitor.** See every open view, its layer, what Back will do, and which map each player is on.
 
 ## Install
 
-Sentinal needs **Unity 6.3 or later**, the **Input System** and **uGUI**.
+Sentinal is split into three lockstep UPM packages in this repository:
 
-In **Window › Package Manager**, click **+ › Install package from git URL** and paste:
+| Package | Unity | Purpose |
+| --- | --- | --- |
+| `com.tirt.sentinal` | 6.3+ | UI-framework-agnostic core: `SentinalView`, `SentinalViewRouter`, layers, Back chains, `UIAuthority`, `PlayerInputMaps`, `OpenViewOnAction`, `ViewDismissalInputHandler`, Monitor. |
+| `com.tirt.sentinal.uitoolkit` | 6.7+ | UI Toolkit presentation (`UIToolkitViewHost`, `VisualElementTransition`, `UIToolkitTabbedView`, `UIToolkitActionShortcut`, `UIToolkitViewLink`) and edit-gated controls (`SpinnerElement`, `EditGatedTextField`, `IEditModeElement`). |
+| `com.tirt.sentinal.ugui` | 6.3+ | uGUI presentation (`UGuiViewHost`, `CanvasGroupFade`, `TabbedView`, `ViewLink`, `InputActionButton*`, `DisplayInputString`, `PromptedTextField`). |
+
+In **Window › Package Manager**, click **+ › Install package from git URL** and add Core plus the adapter package(s) you use:
 
 ```
-https://github.com/Tirtstan/Sentinal.git
+https://github.com/Tirtstan/Sentinal.git?path=/Packages/com.tirt.sentinal#v8.0.0
+https://github.com/Tirtstan/Sentinal.git?path=/Packages/com.tirt.sentinal.uitoolkit#v8.0.0
+https://github.com/Tirtstan/Sentinal.git?path=/Packages/com.tirt.sentinal.ugui#v8.0.0
 ```
 
-To pin a version, add a tag: `https://github.com/Tirtstan/Sentinal.git#v6.1.0`.
+## UI Toolkit (Unity 6.7+)
+
+- **Per-layer `PanelSettings` (recommended):** Put each Sentinal layer (e.g. Main/Screen, Dialog, Overlay) on its own `PanelSettings` + `PanelRenderer`. Focus is isolated structurally by `PanelEventHandler` without mutating `focusable` on background views. Multiple sub-views sharing one `PanelSettings` are also supported automatically.
+- **`UIToolkitViewHost`:** Owns root resolution, visibility, sorting, focus memory/recovery (`UIToolkitFocusScope`), and EventSystem selection (`PanelEventSystemBridge`).
+- **Edit-gated controls (`IEditModeElement`):** `EditGatedTextField` (submit-to-edit on by default, Enter confirms, Back cancels via Sentinal without closing the view) and `SpinnerElement` (`BaseField<int>`, wraps by default, optional `require-submit-to-edit`). Both own their edit state and USS classes; styling stays in your USS.
 
 ## Quick start
 
@@ -165,6 +178,16 @@ For a custom transition, derive from `ViewTransition` and implement `PlayAsync(s
 - **[Component reference](Documentation~/Components.md)** covers every component, setting and rule in detail.
 - **The sample**: import **Layers and local players** from the Package Manager's Samples tab. It has a screen, a dialog, tabs, two local player menus and a fade, in one scene with no game code.
 - **Directional navigation** (stick and D-pad between buttons) lives in the separate [Compass](https://github.com/Tirtstan/Compass) package.
+
+## Upgrading from 7.x to 8.0
+
+8.0 splits Sentinal into Core + symmetric uGUI / UI Toolkit packages and removes MVVM glue from Sentinal:
+
+1. Update your git URLs to install `?path=/Packages/com.tirt.sentinal` plus `?path=/Packages/com.tirt.sentinal.uitoolkit` and/or `?path=/Packages/com.tirt.sentinal.ugui`.
+2. **uGUI views:** Add `UGuiViewHost` alongside each `SentinalView` and move `First Selected` / `Remember Last Selected` onto `UGuiViewHost`.
+3. **UI Toolkit views:** Replace raw `TextField` elements that need gamepad submit-to-edit with `<sentinal:EditGatedTextField />`. MVVM helpers (`BindableViewModel`, `PanelViewPresenter<T>`, `UssClassBinding`, `OptionList<T>`) now live in `com.tirt.uitoolkit-mvvm`.
+
+See the [changelog](CHANGELOG.md) for the complete 8.0.0 breakdown.
 
 ## Upgrading from 5.x
 

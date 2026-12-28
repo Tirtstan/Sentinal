@@ -1,0 +1,27 @@
+{
+    "name": "com.tirt.sentinal",
+    "version": "8.0.0",
+    "displayName": "Sentinal Core",
+    "description": "UI-framework-agnostic layered menus, dialogs, Back chains, action maps, and local-player UI authority for Unity. Pair with com.tirt.sentinal.uitoolkit (Unity 6.7+) or com.tirt.sentinal.ugui.",
+    "unity": "6000.3",
+    "documentationUrl": "https://github.com/Tirtstan/Sentinal#readme",
+    "changelogUrl": "https://github.com/Tirtstan/Sentinal/blob/main/CHANGELOG.md",
+    "licensesUrl": "https://github.com/Tirtstan/Sentinal/blob/main/LICENSE.md",
+    "dependencies": {
+        "com.unity.inputsystem": "1.14.0"
+    },
+    "keywords": [
+        "sentinal",
+        "view",
+        "ui",
+        "menu",
+        "stack",
+        "history",
+        "layers",
+        "input system"
+    ],
+    "author": {
+        "name": "Tirt",
+        "url": "https://github.com/Tirtstan"
+    }
+}
