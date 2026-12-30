@@ -5,7 +5,7 @@
 <h1 align="center">Sentinal</h1>
 
 <p align="center">
-  <b>Layered menus, Back routing, focus, and local-player UI for Unity — on UI Toolkit or uGUI.</b>
+  <b>Layered menus, Back routing, focus, and local-player UI for Unity, on UI Toolkit or uGUI.</b>
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
 | :---: | :---: |
 | ![UI Toolkit Options menu powered by Sentinal](Documentation~/images/uitoolkit-showcase.png) | ![GET RAMMED Options menu powered by Sentinal](Documentation~/images/options-menu.png) |
 
-<p align="center"><sub>Same layer rules, Back chain, focus memory, and action-map switching — whether your game uses UI Toolkit or uGUI.</sub></p>
+<p align="center"><sub>Same layer rules, Back chain, focus memory, and action-map switching, whether your game uses UI Toolkit or uGUI.</sub></p>
 
 ## Why Sentinal
 
@@ -34,8 +34,8 @@ Sentinal answers those **once** in **Project Settings › Sentinal**, and every 
 ```csharp
 using Sentinal;
 
-pauseMenu.Open();                      // Global layer — driven by the UI authority player
-customiseMenu.Open(playerInput);       // Player layer — personal stack for one local player
+pauseMenu.Open();                      // Global layer, driven by the UI authority player
+customiseMenu.Open(playerInput);       // Player layer, personal stack for one local player
 await pauseMenu.CloseAsync();          // Awaits its transition (VisualElementTransition or CanvasGroupFade)
 
 // Plug custom logic into Back on any view's GameObject:
@@ -95,12 +95,12 @@ Open **Window › Sentinal › Monitor** in Play Mode to inspect the live layer 
 
 ## Docs, Samples & Companion Packages
 
-- **[Component Reference](Documentation~/Components.md)** — full guide to layers, Back, tabs, transitions, `UIAuthority`, action maps, and input components.
-- **[Upgrading Guide](UPGRADING.md)** — migration steps from 7.x → 8.0 and 5.x → 6.0 ([CHANGELOG.md](CHANGELOG.md)).
+- **[Component Reference](Documentation~/Components.md):** full guide to layers, Back, tabs, transitions, `UIAuthority`, action maps, and input components.
+- **[Upgrading Guide](UPGRADING.md):** migration steps from 7.x → 8.0 and 5.x → 6.0 ([CHANGELOG.md](CHANGELOG.md)).
 - **Samples** (Package Manager › Samples tab): **UI Toolkit Showcase** (`com.tirt.sentinal.uitoolkit`) and **Layers and local players** (`com.tirt.sentinal.ugui`).
-- **[UIToolkit-MVVM](https://github.com/Tirtstan/UIToolkit-MVVM)** — optional lightweight Unity 6.7+ `Unity.Properties` ViewModel & presenter companion (`SentinalPanelPresenter<T>` auto-bridges when both are installed).
-- **[Input-Hints](https://github.com/Tirtstan/Input-Hints)** — dynamic device-aware input glyphs for UI Toolkit and uGUI.
-- **[Compass](https://github.com/Tirtstan/Compass)** — directional stick/D-pad navigation for uGUI.
+- **[UIToolkit-MVVM](https://github.com/Tirtstan/UIToolkit-MVVM):** optional lightweight Unity 6.7+ `Unity.Properties` ViewModel & presenter companion (`SentinalPanelPresenter<T>` auto-bridges when both are installed).
+- **[Input-Hints](https://github.com/Tirtstan/Input-Hints):** dynamic device-aware input glyphs for UI Toolkit and uGUI.
+- **[Compass](https://github.com/Tirtstan/Compass):** directional stick/D-pad navigation for uGUI.
 
 ## License
 
